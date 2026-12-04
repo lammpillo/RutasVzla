@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Vías</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Gestión de Vías</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="via" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="via" data-accion="INSERT">
+                        + Nueva Vía
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre de Vía</th>
+                                    <th>Infraestructura</th>
+                                    <th>Desnivel</th>
+                                    <th>Terreno</th>
+                                    <th>Modos de Recorrido</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Vía -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Vía</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="campo-id">
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nombre de la Vía</label>
+                            <input type="text" id="campo-nombre" class="form-control" maxlength="150" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Estado de la Vía</label>
+                            <select id="campo-estado" class="form-select" required>
+                                <option value="habilitada">Habilitada</option>
+                                <option value="cierre_parcial">Cierre parcial</option>
+                                <option value="cierre_total">Cierre total</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Infraestructura</label>
+                            <select id="campo-infraestructura" class="form-select" required>
+                                <option value="calle">Calle</option>
+                                <option value="avenida">Avenida</option>
+                                <option value="bulevare">Bulevare</option>
+                                <option value="caminería">Caminería</option>
+                                <option value="sendero">Sendero</option>
+                                <option value="puente">Puente</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Desnivel</label>
+                            <select id="campo-desnivel" class="form-select" required>
+                                <option value="ninguno">Ninguno</option>
+                                <option value="escalinata">Escalinata</option>
+                                <option value="puente">Puente</option>
+                                <option value="rampa">Rampa</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Condición del Terreno</label>
+                            <select id="campo-terreno" class="form-select" required>
+                                <option value="plano">Plano</option>
+                                <option value="ondulado">Ondulado</option>
+                                <option value="montañoso">Montañoso</option>
+                                <option value="escarpado">Escarpado</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label d-block">Modos de Recorrido Permitidos</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input chk-modo" type="checkbox" value="a pie" id="modo-pie">
+                                <label class="form-check-label" for="modo-pie">A pie</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input chk-modo" type="checkbox" value="bicicleta" id="modo-bici">
+                                <label class="form-check-label" for="modo-bici">Bicicleta</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input chk-modo" type="checkbox" value="transporte público" id="modo-tp">
+                                <label class="form-check-label" for="modo-tp">Transporte público</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input chk-modo" type="checkbox" value="vehículo" id="modo-veh">
+                                <label class="form-check-label" for="modo-veh">Vehículo</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bloque Tramo Inicial (Solo visible al crear - Regla R15) -->
+                    <div id="bloque-tramo-inicial" class="mt-4 pt-3 border-top">
+                        <h6 class="text-primary mb-3">Tramo Inicial Obligatorio (Tramo #1 - Regla R15)</h6>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small">Latitud Inicio (-90 a 90)</label>
+                                <input type="number" step="any" min="-90" max="90" id="tramo-lat-ini" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Longitud Inicio (-180 a 180)</label>
+                                <input type="number" step="any" min="-180" max="180" id="tramo-lng-ini" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Elevación Inicio (m)</label>
+                                <input type="number" step="0.01" id="tramo-elev-ini" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Latitud Final (-90 a 90)</label>
+                                <input type="number" step="any" min="-90" max="90" id="tramo-lat-fin" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Longitud Final (-180 a 180)</label>
+                                <input type="number" step="any" min="-180" max="180" id="tramo-lng-fin" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Elevación Final (m)</label>
+                                <input type="number" step="0.01" id="tramo-elev-fin" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Longitud del Tramo (metros)</label>
+                                <input type="number" step="0.01" min="0.01" id="tramo-metros" class="form-control form-control-sm" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/vias.js"></script>
+</body>
+</html>

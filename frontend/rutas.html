@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Rutas Turísticas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Rutas Turísticas</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="ruta_turistica" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="ruta_turistica" data-accion="INSERT">
+                        + Nueva Ruta
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre Ruta</th>
+                                    <th>Tipo</th>
+                                    <th>Origen (Estado / Municipio)</th>
+                                    <th>Dificultad</th>
+                                    <th>Mejor Horario</th>
+                                    <th>Duración (min)</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Ruta -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Ruta Turística</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="campo-id">
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nombre de la Ruta</label>
+                            <input type="text" id="campo-nombre" class="form-control" maxlength="150" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Ruta</label>
+                            <select id="campo-tipo" class="form-select" required>
+                                <option value="fija">Fija</option>
+                                <option value="dinámica">Dinámica</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Estado de Origen</label>
+                            <input type="text" id="campo-estado" class="form-control" maxlength="100" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Municipio de Origen</label>
+                            <input type="text" id="campo-municipio" class="form-control" maxlength="100" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Nivel de Dificultad</label>
+                            <select id="campo-dificultad" class="form-select" required>
+                                <option value="fácil">Fácil</option>
+                                <option value="medio">Medio</option>
+                                <option value="difícil">Difícil</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Mejor Horario Inicio</label>
+                            <input type="time" id="campo-horario" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Duración Estimada (min)</label>
+                            <input type="number" min="1" id="campo-duracion" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <!-- Bloque Detalle Inicial (Solo visible al crear - Participación total) -->
+                    <div id="bloque-detalle-inicial" class="mt-4 pt-3 border-top">
+                        <h6 class="text-primary mb-3">Primer Punto de la Ruta (Secuencia #1 - Obligatorio)</h6>
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label small">ID Hito Inicial (FK)</label>
+                                <input type="number" min="1" id="det-id-hito" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label small">Parada de Transporte Asociada (Opcional)</label>
+                                <select id="det-codigo-terminal" class="form-select form-select-sm"></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/rutas.js"></script>
+</body>
+</html>

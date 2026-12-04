@@ -1,10 +1,11 @@
-// Agreguen aquí las 30 entidades a medida que las vayan creando
+// Agreguen aquí las entidades a medida que las vayan creando
 const MENU_ENTIDADES = [
-
-//=============EJEMPLO==========================
-    { grupo: 'Catálogos', tabla: 'productos', titulo: 'Productos', archivo: 'productos.html' },
-    { grupo: 'Catálogos', tabla: 'categorias', titulo: 'Categorías', archivo: 'categorias.html' },
-    { grupo: 'Ventas', tabla: 'clientes', titulo: 'Clientes', archivo: 'clientes.html' },
+    { grupo: 'Red Vial', tabla: 'via', titulo: 'Vías', archivo: 'vias.html' },
+    { grupo: 'Red Vial', tabla: 'tramo', titulo: 'Tramos', archivo: 'tramos.html' },
+    { grupo: 'Transporte', tabla: 'parada_transporte', titulo: 'Paradas de Transporte', archivo: 'paradas.html' },
+    { grupo: 'Turismo', tabla: 'ruta_turistica', titulo: 'Rutas Turísticas', archivo: 'rutas.html' },
+    { grupo: 'Turismo', tabla: 'detalle_ruta_parada', titulo: 'Detalle Ruta-Parada', archivo: 'detalles-ruta.html' }
+    
 ];
 
 document.addEventListener('DOMContentLoaded', () => {
