@@ -559,7 +559,532 @@ ALTER TABLE accede_por
         REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
         ON UPDATE CASCADE ON DELETE CASCADE;
 
+
+
+
 -- Modulo C: Juan Sánchez
+
+
+-- ============================================================================
+-- MÓDULO C: VISITANTES, CREDENCIALES DIGITALES Y RESEÑAS (PostgreSQL)
+-- ============================================================================
+
+-- 1. VISITANTE (Entidad fuerte con clave compuesta)
+CREATE TABLE visitante (
+    tipo_doc TEXT NOT NULL,
+    numero_doc TEXT NOT NULL,
+    nombres TEXT NOT NULL,
+    apellidos TEXT NOT NULL,
+    contrasena_visitante TEXT NOT NULL,
+    pais_origen TEXT,
+    idioma_nativo TEXT,
+    grupo_sanguineo TEXT,
+    necesidad_accesibilidad TEXT,
+    telefono_emergencia TEXT,
+
+    CONSTRAINT pk_visitante PRIMARY KEY (tipo_doc, numero_doc),
+    CONSTRAINT ck_visitante_tipo_doc CHECK (
+        tipo_doc IN ('cédula', 'pasaporte')
+    )
+);
+
+-- 2. GUÍA_BAQUIANO (Entidad fuerte con clave compuesta)
+CREATE TABLE guia_baquiano (
+    numero_rtn TEXT NOT NULL,
+    codigo_licencia TEXT NOT NULL,
+    contrasena_guia TEXT NOT NULL,
+    acreditacion_oficial TEXT,
+    anios_trayectoria INT,
+    zona_geografica TEXT,
+    tarifa_horario_servicio DECIMAL(12, 2),
+
+    CONSTRAINT pk_guia_baquiano PRIMARY KEY (numero_rtn, codigo_licencia),
+    CONSTRAINT ck_guia_trayectoria CHECK (anios_trayectoria >= 0),
+    CONSTRAINT ck_guia_tarifa CHECK (tarifa_horario_servicio > 0)
+);
+
+-- 3. GUÍA_IDIOMA (Atributo multivaluado de GUÍA_BAQUIANO)
+CREATE TABLE guia_idioma (
+    numero_rtn TEXT NOT NULL,
+    codigo_licencia TEXT NOT NULL,
+    idioma TEXT NOT NULL,
+
+    CONSTRAINT pk_guia_idioma
+        PRIMARY KEY (numero_rtn, codigo_licencia, idioma)
+);
+
+-- 4. GUÍA_ESPECIALIDAD (Atributo multivaluado de GUÍA_BAQUIANO)
+CREATE TABLE guia_especialidad (
+    numero_rtn TEXT NOT NULL,
+    codigo_licencia TEXT NOT NULL,
+    especialidad_tematica TEXT NOT NULL,
+
+    CONSTRAINT pk_guia_especialidad
+        PRIMARY KEY (numero_rtn, codigo_licencia, especialidad_tematica)
+);
+
+-- 5. ADSCRITO (Relación M:N entre GUÍA_BAQUIANO y RUTA_TURÍSTICA)
+CREATE TABLE adscrito (
+    numero_rtn TEXT NOT NULL,
+    codigo_licencia TEXT NOT NULL,
+    id_ruta INT NOT NULL,
+
+    CONSTRAINT pk_adscrito
+        PRIMARY KEY (numero_rtn, codigo_licencia, id_ruta)
+);
+
+-- 6. VISITA_HITO (Visita de un visitante a un hito)
+CREATE TABLE visita_hito (
+    id_hito INT NOT NULL,
+    tipo_doc TEXT NOT NULL,
+    numero_doc TEXT NOT NULL,
+    fecha_hora TIMESTAMPTZ NOT NULL,
+
+    CONSTRAINT pk_visita_hito
+        PRIMARY KEY (id_hito, tipo_doc, numero_doc, fecha_hora)
+);
+
+-- 7. RECORRIDO (Recorrido de una ruta con guía opcional)
+CREATE TABLE recorrido (
+    id_ruta INT NOT NULL,
+    tipo_doc TEXT NOT NULL,
+    numero_doc TEXT NOT NULL,
+    fecha_inicio_rec TIMESTAMPTZ NOT NULL,
+    numero_rtn_guia TEXT,
+    codigo_licencia_guia TEXT,
+    fecha_fin_rec TIMESTAMPTZ,
+    completado BOOLEAN NOT NULL DEFAULT FALSE,
+
+    CONSTRAINT pk_recorrido
+        PRIMARY KEY (id_ruta, tipo_doc, numero_doc, fecha_inicio_rec),
+    CONSTRAINT ck_recorrido_fechas CHECK (
+        fecha_fin_rec IS NULL OR fecha_fin_rec > fecha_inicio_rec
+    ),
+    CONSTRAINT ck_recorrido_completado CHECK (
+        NOT completado OR fecha_fin_rec IS NOT NULL
+    )
+);
+
+-- 8. CREDENCIAL_DIGITAL (Pase adquirido por un visitante)
+CREATE TABLE credencial_digital (
+    codigo_verificacion TEXT NOT NULL,
+    estado_pase TEXT NOT NULL DEFAULT 'emitido',
+    fecha_hora_program TIMESTAMPTZ NOT NULL,
+    monto_abonado DECIMAL(12, 2) NOT NULL,
+    cantidad_benef INT NOT NULL,
+    fecha_hora_canje TIMESTAMPTZ,
+    tipo_doc TEXT NOT NULL,
+    numero_doc TEXT NOT NULL,
+    id_hito INT NOT NULL,
+    rif_comercio_valida TEXT,
+    razon_social_comercio_valida TEXT,
+    numero_rtn_guia_valida TEXT,
+    codigo_licencia_guia_valida TEXT,
+
+    CONSTRAINT pk_credencial_digital PRIMARY KEY (codigo_verificacion),
+
+    -- R10: Dominio de estado_pase
+    CONSTRAINT ck_credencial_estado CHECK (
+        estado_pase IN ('emitido', 'canjeado', 'cancelado', 'vencido')
+    ),
+    CONSTRAINT ck_credencial_monto CHECK (monto_abonado >= 0),
+    CONSTRAINT ck_credencial_beneficiarios CHECK (cantidad_benef >= 1),
+
+    -- R9: La fecha de canje existe exactamente cuando el pase está canjeado
+    CONSTRAINT ck_credencial_fecha_canje CHECK (
+        (estado_pase = 'canjeado') = (fecha_hora_canje IS NOT NULL)
+    ),
+
+    -- Cada referencia opcional se registra completa o se deja vacía
+    CONSTRAINT ck_credencial_comercio_completo CHECK (
+        (rif_comercio_valida IS NULL) =
+        (razon_social_comercio_valida IS NULL)
+    ),
+    CONSTRAINT ck_credencial_guia_completo CHECK (
+        (numero_rtn_guia_valida IS NULL) =
+        (codigo_licencia_guia_valida IS NULL)
+    ),
+
+    -- R8: Una credencial canjeada tiene exactamente un validador
+    CONSTRAINT ck_credencial_validador_al_canjear CHECK (
+        estado_pase <> 'canjeado'
+        OR (
+            (rif_comercio_valida IS NOT NULL) <>
+            (numero_rtn_guia_valida IS NOT NULL)
+        )
+    )
+);
+
+-- 9. EVALUACIÓN_EXPERIENCIA (Reseña de una visita o un recorrido)
+CREATE TABLE evaluacion_experiencia (
+    codigo_resena TEXT NOT NULL,
+    tipo_doc_autor TEXT NOT NULL,
+    numero_doc_autor TEXT NOT NULL,
+    id_hito_visita INT,
+    tipo_doc_visita TEXT,
+    numero_doc_visita TEXT,
+    fecha_hora_visita TIMESTAMPTZ,
+    id_ruta_rec INT,
+    fecha_inicio_rec TIMESTAMPTZ,
+    calificacion_estrellas SMALLINT NOT NULL,
+    indice_seg_percibida SMALLINT NOT NULL,
+    fecha_emision TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    opinion_textual TEXT NOT NULL,
+    verif_recorrido_efectivo BOOLEAN NOT NULL,
+
+    CONSTRAINT pk_evaluacion_experiencia PRIMARY KEY (codigo_resena),
+    -- Una visita o un recorrido admite como máximo una reseña.
+    CONSTRAINT uq_evaluacion_visita UNIQUE (
+        id_hito_visita, tipo_doc_visita, numero_doc_visita, fecha_hora_visita
+    ),
+    CONSTRAINT uq_evaluacion_recorrido UNIQUE (
+        id_ruta_rec, tipo_doc_autor, numero_doc_autor, fecha_inicio_rec
+    ),
+    CONSTRAINT ck_evaluacion_estrellas CHECK (
+        calificacion_estrellas BETWEEN 1 AND 5
+    ),
+    CONSTRAINT ck_evaluacion_seguridad CHECK (
+        indice_seg_percibida BETWEEN 1 AND 5
+    ),
+    CONSTRAINT ck_evaluacion_verificada CHECK (verif_recorrido_efectivo),
+
+    -- La evaluación referencia exactamente una visita o un recorrido
+    CONSTRAINT ck_evaluacion_visita_o_recorrido CHECK (
+        (
+            id_hito_visita IS NOT NULL
+            AND tipo_doc_visita IS NOT NULL
+            AND numero_doc_visita IS NOT NULL
+            AND fecha_hora_visita IS NOT NULL
+            AND id_ruta_rec IS NULL
+            AND fecha_inicio_rec IS NULL
+        )
+        OR
+        (
+            id_hito_visita IS NULL
+            AND tipo_doc_visita IS NULL
+            AND numero_doc_visita IS NULL
+            AND fecha_hora_visita IS NULL
+            AND id_ruta_rec IS NOT NULL
+            AND fecha_inicio_rec IS NOT NULL
+        )
+    )
+);
+
+-- ============================================================================
+-- CLAVES FORÁNEAS (Tablas definidas en los módulos B y C)
+-- ============================================================================
+
+ALTER TABLE guia_idioma
+    ADD CONSTRAINT fk_guia_idioma_guia
+    FOREIGN KEY (numero_rtn, codigo_licencia)
+    REFERENCES guia_baquiano (numero_rtn, codigo_licencia);
+
+ALTER TABLE guia_especialidad
+    ADD CONSTRAINT fk_guia_especialidad_guia
+    FOREIGN KEY (numero_rtn, codigo_licencia)
+    REFERENCES guia_baquiano (numero_rtn, codigo_licencia);
+
+ALTER TABLE adscrito
+    ADD CONSTRAINT fk_adscrito_guia
+    FOREIGN KEY (numero_rtn, codigo_licencia)
+    REFERENCES guia_baquiano (numero_rtn, codigo_licencia);
+
+ALTER TABLE adscrito
+    ADD CONSTRAINT fk_adscrito_ruta
+    FOREIGN KEY (id_ruta)
+    REFERENCES ruta_turistica (id_ruta);
+
+ALTER TABLE visita_hito
+    ADD CONSTRAINT fk_visita_hito_visitante
+    FOREIGN KEY (tipo_doc, numero_doc)
+    REFERENCES visitante (tipo_doc, numero_doc);
+
+ALTER TABLE recorrido
+    ADD CONSTRAINT fk_recorrido_ruta
+    FOREIGN KEY (id_ruta)
+    REFERENCES ruta_turistica (id_ruta);
+
+ALTER TABLE recorrido
+    ADD CONSTRAINT fk_recorrido_guia
+    FOREIGN KEY (numero_rtn_guia, codigo_licencia_guia)
+    REFERENCES guia_baquiano (numero_rtn, codigo_licencia)
+    MATCH FULL;
+
+ALTER TABLE credencial_digital
+    ADD CONSTRAINT fk_credencial_visitante
+    FOREIGN KEY (tipo_doc, numero_doc)
+    REFERENCES visitante (tipo_doc, numero_doc);
+
+ALTER TABLE credencial_digital
+    ADD CONSTRAINT fk_credencial_guia_validador
+    FOREIGN KEY (numero_rtn_guia_valida, codigo_licencia_guia_valida)
+    REFERENCES guia_baquiano (numero_rtn, codigo_licencia)
+    MATCH FULL;
+
+ALTER TABLE evaluacion_experiencia
+    ADD CONSTRAINT fk_evaluacion_visita
+    FOREIGN KEY (
+        id_hito_visita, tipo_doc_visita, numero_doc_visita, fecha_hora_visita
+    )
+    REFERENCES visita_hito (id_hito, tipo_doc, numero_doc, fecha_hora)
+    MATCH FULL;
+
+ALTER TABLE evaluacion_experiencia
+    ADD CONSTRAINT fk_evaluacion_recorrido
+    FOREIGN KEY (id_ruta_rec, tipo_doc_autor, numero_doc_autor, fecha_inicio_rec)
+    REFERENCES recorrido (id_ruta, tipo_doc, numero_doc, fecha_inicio_rec);
+
+
+-- REALIZA: un recorrido pertenece a un visitante registrado.
+ALTER TABLE recorrido
+    ADD CONSTRAINT fk_recorrido_visitante
+    FOREIGN KEY (tipo_doc, numero_doc)
+    REFERENCES visitante (tipo_doc, numero_doc);
+
+ALTER TABLE evaluacion_experiencia
+    ADD CONSTRAINT fk_evaluacion_autor
+    FOREIGN KEY (tipo_doc_autor, numero_doc_autor)
+    REFERENCES visitante (tipo_doc, numero_doc);
+
+ALTER TABLE evaluacion_experiencia
+    ADD CONSTRAINT ck_evaluacion_autor_visita
+    CHECK (
+        id_hito_visita IS NULL
+        OR (
+            tipo_doc_autor = tipo_doc_visita
+            AND numero_doc_autor = numero_doc_visita
+        )
+    );
+
+
+-- ============================================================================
+-- TRIGGER: VERIFICACIÓN DE VISITA O RECORRIDO ANTES DE PUBLICAR UNA RESEÑA
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION fn_validar_evaluacion_experiencia()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_ahora TIMESTAMPTZ := clock_timestamp();
+BEGIN
+    IF NEW.id_hito_visita IS NOT NULL THEN
+        PERFORM 1
+        FROM visita_hito
+        WHERE id_hito = NEW.id_hito_visita
+          AND tipo_doc = NEW.tipo_doc_autor
+          AND numero_doc = NEW.numero_doc_autor
+          AND fecha_hora = NEW.fecha_hora_visita
+          AND fecha_hora <= v_ahora
+        FOR SHARE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION
+                'La reseña requiere una visita ya realizada por su autor.';
+        END IF;
+    ELSE
+        PERFORM 1
+        FROM recorrido
+        WHERE id_ruta = NEW.id_ruta_rec
+          AND tipo_doc = NEW.tipo_doc_autor
+          AND numero_doc = NEW.numero_doc_autor
+          AND fecha_inicio_rec = NEW.fecha_inicio_rec
+          AND completado
+          AND fecha_fin_rec <= v_ahora
+        FOR SHARE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION
+                'La reseña requiere un recorrido completado por su autor.';
+        END IF;
+    END IF;
+
+    NEW.verif_recorrido_efectivo := TRUE;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_validar_evaluacion_experiencia
+BEFORE INSERT OR UPDATE ON evaluacion_experiencia
+FOR EACH ROW EXECUTE FUNCTION fn_validar_evaluacion_experiencia();
+
+
+
+-- ============================================================================
+-- FUNCIÓN Y TRIGGER: CANJE ÚNICO DE CREDENCIAL DIGITAL
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION fn_controlar_canje_credencial()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        IF OLD.estado_pase = 'canjeado' THEN
+            RAISE EXCEPTION 'Una credencial canjeada debe conservarse.';
+        END IF;
+        RETURN OLD;
+    END IF;
+
+    IF TG_OP = 'INSERT' THEN
+        IF NEW.estado_pase = 'canjeado' THEN
+            RAISE EXCEPTION 'La credencial debe emitirse antes de canjearse.';
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    IF OLD.estado_pase = 'canjeado' THEN
+        RAISE EXCEPTION 'Una credencial canjeada no puede modificarse.';
+    END IF;
+
+    IF NEW.estado_pase = 'canjeado' THEN
+        IF OLD.estado_pase <> 'emitido' THEN
+            RAISE EXCEPTION 'Solo se puede canjear una credencial emitida.';
+        END IF;
+        -- El canje requiere que se haya instalado la validación de HITO.
+        IF NOT EXISTS (
+            SELECT 1
+            FROM pg_catalog.pg_trigger
+            WHERE tgrelid = TG_RELID
+              AND tgname = 'trg_validar_horario_credencial'
+              AND tgenabled IN ('O', 'A')
+        ) THEN
+            RAISE EXCEPTION 'El canje requiere integrar la validación de horario de HITO.';
+        END IF;
+        NEW.fecha_hora_canje := clock_timestamp();
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_controlar_canje_credencial
+BEFORE INSERT OR UPDATE OR DELETE ON credencial_digital
+FOR EACH ROW EXECUTE FUNCTION fn_controlar_canje_credencial();
+
+CREATE OR REPLACE FUNCTION fn_canjear_credencial(
+    p_codigo_verificacion TEXT,
+    p_rif_comercio TEXT,
+    p_razon_social_comercio TEXT,
+    p_numero_rtn_guia TEXT,
+    p_codigo_licencia_guia TEXT
+)
+RETURNS TIMESTAMPTZ AS $$
+DECLARE
+    v_fecha_hora_canje TIMESTAMPTZ;
+BEGIN
+    UPDATE credencial_digital
+    SET estado_pase = 'canjeado',
+        rif_comercio_valida = p_rif_comercio,
+        razon_social_comercio_valida = p_razon_social_comercio,
+        numero_rtn_guia_valida = p_numero_rtn_guia,
+        codigo_licencia_guia_valida = p_codigo_licencia_guia
+    WHERE codigo_verificacion = p_codigo_verificacion
+      AND estado_pase = 'emitido'
+    RETURNING fecha_hora_canje INTO v_fecha_hora_canje;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'La credencial no existe o ya no está emitida.';
+    END IF;
+
+    RETURN v_fecha_hora_canje;
+END;
+$$ LANGUAGE plpgsql;
+
+
+
+
+-- ============================================================================
+-- CLAVES FORÁNEAS PENDIENTES (HITO, módulo A)
+-- Habilitar cuando exista HITO y se confirme su clave.
+-- ============================================================================
+/*
+ALTER TABLE visita_hito
+    ADD CONSTRAINT fk_visita_hito_hito
+    FOREIGN KEY (id_hito)
+    REFERENCES hito (id_hito);
+
+ALTER TABLE credencial_digital
+    ADD CONSTRAINT fk_credencial_hito
+    FOREIGN KEY (id_hito)
+    REFERENCES hito (id_hito);
+
+CREATE OR REPLACE FUNCTION fn_validar_horario_credencial()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_libre_acceso BOOLEAN;
+    v_apertura TIME;
+    v_cierre TIME;
+    v_programada TIMESTAMP;
+    v_canje TIMESTAMP;
+    v_validar_programacion BOOLEAN := TRUE;
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        v_validar_programacion :=
+            NEW.id_hito IS DISTINCT FROM OLD.id_hito
+            OR NEW.fecha_hora_program IS DISTINCT FROM OLD.fecha_hora_program;
+
+        IF NOT v_validar_programacion AND NEW.estado_pase <> 'canjeado' THEN
+            RETURN NEW;
+        END IF;
+    END IF;
+
+    SELECT libre_acceso, hora_apertura, hora_cierre
+    INTO v_libre_acceso, v_apertura, v_cierre
+    FROM hito
+    WHERE id_hito = NEW.id_hito
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El hito de la credencial no existe.';
+    END IF;
+
+    v_programada := NEW.fecha_hora_program AT TIME ZONE 'America/Caracas';
+
+    IF v_validar_programacion AND v_libre_acceso IS DISTINCT FROM TRUE AND (
+        v_apertura IS NULL
+        OR v_cierre IS NULL
+        OR v_programada::TIME < v_apertura
+        OR v_programada::TIME >= v_cierre
+    ) THEN
+        RAISE EXCEPTION 'La visita programada está fuera del horario del hito.';
+    END IF;
+
+    IF NEW.estado_pase = 'canjeado' THEN
+        v_canje := NEW.fecha_hora_canje AT TIME ZONE 'America/Caracas';
+
+        IF v_canje::DATE <> v_programada::DATE THEN
+            RAISE EXCEPTION 'El canje debe ocurrir en la fecha programada.';
+        END IF;
+
+        IF v_libre_acceso IS DISTINCT FROM TRUE AND (
+            v_apertura IS NULL
+            OR v_cierre IS NULL
+            OR v_canje::TIME < v_apertura
+            OR v_canje::TIME >= v_cierre
+        ) THEN
+            RAISE EXCEPTION 'El canje está fuera del horario del hito.';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Se ejecuta después de trg_controlar_canje_credencial por orden alfabético.
+CREATE TRIGGER trg_validar_horario_credencial
+BEFORE INSERT OR UPDATE ON credencial_digital
+FOR EACH ROW EXECUTE FUNCTION fn_validar_horario_credencial();
+*/
+
+-- ============================================================================
+-- CLAVE FORÁNEA PENDIENTE (COMERCIO_ALIADO, módulo D)
+-- Habilitar cuando exista COMERCIO_ALIADO y se confirme su clave.
+-- ============================================================================
+/*
+ALTER TABLE credencial_digital
+    ADD CONSTRAINT fk_credencial_comercio_validador
+    FOREIGN KEY (rif_comercio_valida, razon_social_comercio_valida)
+    REFERENCES comercio_aliado (rif, razon_social)
+    MATCH FULL;
+*/
+
 
 
 
