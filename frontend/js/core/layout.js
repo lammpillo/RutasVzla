@@ -4,8 +4,14 @@ const MENU_ENTIDADES = [
     { grupo: 'Red Vial', tabla: 'tramo', titulo: 'Tramos', archivo: 'tramos.html' },
     { grupo: 'Transporte', tabla: 'parada_transporte', titulo: 'Paradas de Transporte', archivo: 'paradas.html' },
     { grupo: 'Turismo', tabla: 'ruta_turistica', titulo: 'Rutas Turísticas', archivo: 'rutas.html' },
-    { grupo: 'Turismo', tabla: 'detalle_ruta_parada', titulo: 'Detalle Ruta-Parada', archivo: 'detalles-ruta.html' }
+    { grupo: 'Turismo', tabla: 'detalle_ruta_parada', titulo: 'Detalle Ruta-Parada', archivo: 'detalles-ruta.html' },
     
+    // Módulo A: Territorio, Hitos Turísticos y AR
+    { grupo: 'Territorio', tabla: 'estado', titulo: 'División Territorial', archivo: 'territorio.html' },
+    { grupo: 'Turismo', tabla: 'categoria', titulo: 'Categorías', archivo: 'categorias.html' },
+    { grupo: 'Turismo', tabla: 'hito', titulo: 'Hitos Turísticos', archivo: 'hitos.html' },
+    { grupo: 'Turismo', tabla: 'actividad_cultural', titulo: 'Actividades Culturales', archivo: 'actividades.html' },
+    { grupo: 'Realidad Aumentada', tabla: 'punto_anclaje', titulo: 'Puntos de Anclaje AR', archivo: 'anclajes.html' }
 ];
 
 document.addEventListener('DOMContentLoaded', () => {

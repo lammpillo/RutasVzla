@@ -1,0 +1,3310 @@
+This file is a merged representation of the entire codebase, combined into a single document by Repomix.
+
+<file_summary>
+This section contains a summary of this file.
+
+<purpose>
+This file contains a packed representation of the entire repository's contents.
+It is designed to be easily consumable by AI systems for analysis, code review,
+or other automated processes.
+</purpose>
+
+<file_format>
+The content is organized as follows:
+1. This summary section
+2. Repository information
+3. Directory structure
+4. Repository files (if enabled)
+5. Multiple file entries, each consisting of:
+  - File path as an attribute
+  - Full contents of the file
+</file_format>
+
+<usage_guidelines>
+- This file should be treated as read-only. Any changes should be made to the
+  original repository files, not this packed version.
+- When processing this file, use the file path to distinguish
+  between different files in the repository.
+- Be aware that this file may contain sensitive information. Handle it with
+  the same level of security as you would the original repository.
+</usage_guidelines>
+
+<notes>
+- Some files may have been excluded based on .gitignore rules and Repomix's configuration
+- Binary files are not included in this packed representation. Please refer to the Repository Structure section for a complete list of file paths, including binary files
+- Files matching patterns in .gitignore are excluded
+- Files matching default ignore patterns are excluded
+- Files are sorted by Git change count (files with more changes are at the bottom)
+</notes>
+
+</file_summary>
+
+<directory_structure>
+js/
+  core/
+    api.js
+    auth.js
+    layout.js
+  entidades/
+    actividades.js
+    anclajes.js
+    categorias.js
+    detalles-ruta.js
+    hitos.js
+    paradas.js
+    productos.js
+    rutas.js
+    territorio.js
+    tramos.js
+    vias.js
+actividades.html
+anclajes.html
+categorias.html
+detalles-ruta.html
+hitos.html
+index.html
+paradas.html
+plantilla-crud.html
+rutas.html
+territorio.html
+tramos.html
+vias.html
+</directory_structure>
+
+<files>
+This section contains the contents of the repository's files.
+
+<file path="js/core/api.js">
+/*Maneja todas las peticiones HTTP, envía la sesión/credenciales 
+del usuario y captura automáticamente los errores 403 Forbidden 
+si alguien intenta ejecutar una 
+acción sin privilegios en PostgreSQL. */
+
+const API_BASE_URL = 'http://localhost:8080/api';
+const JSREPORT_URL = 'http://localhost:5488/api/report'; // Ajusta el puerto de tu servidor jsreport
+
+const api = {
+    async request(endpoint, options = {}) {
+        const sesion = JSON.parse(localStorage.getItem('sesion_bd') || 'null');
+        if (!sesion && !endpoint.includes('/auth/login')) {
+            window.location.href = 'index.html';
+            return;
+        }
+
+        const headers = {
+            'Content-Type': 'application/json',
+            ...(sesion?.token ? { 'Authorization': `Bearer ${sesion.token}` } : {}),
+            ...(sesion?.usuario ? { 'X-DB-User': sesion.usuario } : {}),
+            ...options.headers
+        };
+
+        const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+            ...options,
+            headers
+        });
+
+        if (response.status === 401) {
+            localStorage.removeItem('sesion_bd');
+            window.location.href = 'index.html';
+            throw new Error('Sesión expirada');
+        }
+
+        if (response.status === 403) {
+            alert('Acceso denegado por PostgreSQL: No tienes privilegios suficientes para esta operación.');
+            throw new Error('Forbidden');
+        }
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(errorText || `Error HTTP ${response.status}`);
+        }
+
+        return response.status === 204 ? null : response.json();
+    },
+
+    get: (endpoint) => api.request(endpoint, { method: 'GET' }),
+    post: (endpoint, body) => api.request(endpoint, { method: 'POST', body: JSON.stringify(body) }),
+    put: (endpoint, body) => api.request(endpoint, { method: 'PUT', body: JSON.stringify(body) }),
+    delete: (endpoint) => api.request(endpoint, { method: 'DELETE' }),
+
+    // Generador universal de reportes con jsreport
+    async generarReporte(nombrePlantilla, datosJson) {
+        try {
+            const response = await fetch(JSREPORT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    template: { name: nombrePlantilla },
+                    data: { items: datosJson }
+                })
+            });
+            if (!response.ok) throw new Error('Error generando reporte en jsreport');
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            window.open(url, '_blank');
+        } catch (error) {
+            console.error(error);
+            alert('No se pudo generar el reporte. Verifica que jsreport esté corriendo.');
+        }
+    }
+};
+</file>
+
+<file path="js/core/auth.js">
+/*Lee el mapa de permisos devuelto
+por Spring Boot desde information_schema.role_table_grants 
+y elimina del DOM cualquier botón o enlace para el cual el rol actual no tenga privilegio.*/
+
+const auth = {
+    getSesion() {
+        return JSON.parse(localStorage.getItem('sesion_bd') || 'null');
+    },
+
+    tienePermiso(tabla, accion) {
+        const sesion = this.getSesion();
+        if (!sesion || !sesion.permisos) return false;
+        if (sesion.esSuperusuario) return true; // Ej. rol postgres o admin
+
+        const permisosTabla = sesion.permisos[tabla.toLowerCase()] || [];
+        return permisosTabla.includes(accion.toUpperCase());
+    },
+
+    // Recorre el HTML y elimina botones/opciones sin permiso
+    aplicarPermisosDOM(contenedor = document) {
+        const elementos = contenedor.querySelectorAll('[data-tabla][data-accion]');
+        elementos.forEach(el => {
+            const tabla = el.getAttribute('data-tabla');
+            const accion = el.getAttribute('data-accion');
+            if (!this.tienePermiso(tabla, accion)) {
+                el.remove();
+            }
+        });
+    },
+
+    cerrarSesion() {
+        localStorage.removeItem('sesion_bd');
+        window.location.href = 'index.html';
+    }
+};
+</file>
+
+<file path="js/core/layout.js">
+// Agreguen aquí las entidades a medida que las vayan creando
+const MENU_ENTIDADES = [
+    { grupo: 'Red Vial', tabla: 'via', titulo: 'Vías', archivo: 'vias.html' },
+    { grupo: 'Red Vial', tabla: 'tramo', titulo: 'Tramos', archivo: 'tramos.html' },
+    { grupo: 'Transporte', tabla: 'parada_transporte', titulo: 'Paradas de Transporte', archivo: 'paradas.html' },
+    { grupo: 'Turismo', tabla: 'ruta_turistica', titulo: 'Rutas Turísticas', archivo: 'rutas.html' },
+    { grupo: 'Turismo', tabla: 'detalle_ruta_parada', titulo: 'Detalle Ruta-Parada', archivo: 'detalles-ruta.html' }
+    
+];
+
+document.addEventListener('DOMContentLoaded', () => {
+    const sesion = auth.getSesion();
+    if (!sesion && !window.location.pathname.endsWith('index.html')) {
+        window.location.href = 'index.html';
+        return;
+    }
+
+    const sidebarContainer = document.getElementById('sidebar-container');
+    if (!sidebarContainer) return;
+
+    const paginaActual = window.location.pathname.split('/').pop();
+
+    // Filtrar solo las entidades donde el rol tiene permiso SELECT en PostgreSQL
+    const enlacesHtml = MENU_ENTIDADES
+        .filter(item => auth.tienePermiso(item.tabla, 'SELECT'))
+        .map(item => `
+            <a href="${item.archivo}" 
+               class="list-group-item list-group-item-action ${paginaActual === item.archivo ? 'active' : ''}">
+               ${item.titulo}
+            </a>
+        `).join('');
+
+    sidebarContainer.innerHTML = `
+        <div class="d-flex flex-column p-3 bg-light border-end" style="width: 260px; min-height: 100vh;">
+            <span class="fs-5 fw-bold text-primary mb-2">Sistema BD</span>
+            <div class="small text-muted mb-3">
+                Usuario: <strong>${sesion.usuario}</strong>
+            </div>
+            <div class="list-group list-group-flush flex-grow-1 overflow-auto">
+                ${enlacesHtml || '<span class="text-muted small">Sin tablas asignadas</span>'}
+            </div>
+            <button onclick="auth.cerrarSesion()" class="btn btn-outline-danger btn-sm mt-3">
+                Cerrar Sesión
+            </button>
+        </div>
+    `;
+
+    // Aplicar seguridad visual a los botones estáticos de la página
+    auth.aplicarPermisosDOM();
+});
+</file>
+
+<file path="js/entidades/actividades.js">
+const PLANTILLA_REPORTE = 'reporte-actividades';
+let modalFormulario;
+let listaActividades = [];
+let listaHitos = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
+
+    document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, listaActividades);
+    });
+
+    await cargarHitosSelect();
+    await cargarTabla();
+});
+
+async function cargarHitosSelect() {
+    listaHitos = await api.get('/hitos') || [];
+    const sel = document.getElementById('campo-hito');
+    sel.innerHTML = listaHitos.map(h => {
+        const val = JSON.stringify({
+            nombreEstado: h.id.nombreEstado,
+            nombreMunicipio: h.id.nombreMunicipio,
+            nombreParroquia: h.id.nombreParroquia,
+            idHito: h.id.idHito
+        });
+        return `<option value='${val}'>${h.nombreHito} (${h.id.nombreParroquia}, ${h.id.nombreEstado})</option>`;
+    }).join('');
+}
+
+async function cargarTabla() {
+    listaActividades = await api.get('/actividades') || [];
+    const tbody = document.getElementById('tabla-body');
+
+    tbody.innerHTML = listaActividades.map(a => {
+        const hitoObj = listaHitos.find(h =>
+            h.id.nombreEstado === a.nombreEstado &&
+            h.id.nombreMunicipio === a.nombreMunicipio &&
+            h.id.nombreParroquia === a.nombreParroquia &&
+            h.id.idHito === a.idHito
+        );
+        const nombreHito = hitoObj ? hitoObj.nombreHito : `Hito #${a.idHito} (${a.nombreParroquia})`;
+
+        return `
+        <tr>
+            <td>${a.idActividad}</td>
+            <td class="fw-semibold">${a.nombre}</td>
+            <td>${nombreHito}</td>
+            <td class="text-nowrap">${a.fechaInicio} al ${a.fechaFin}</td>
+            <td><small>${a.descripcion}</small></td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary me-1" data-tabla="actividad_cultural" data-accion="UPDATE"
+                    onclick="abrirModalEditar(${a.idActividad})">
+                    Editar
+                </button>
+                <button class="btn btn-sm btn-outline-danger" data-tabla="actividad_cultural" data-accion="DELETE"
+                    onclick="eliminarRegistro(${a.idActividad})">
+                    Eliminar
+                </button>
+            </td>
+        </tr>`;
+    }).join('');
+
+    if (window.auth) auth.aplicarPermisosDOM(tbody);
+}
+
+function abrirModalCrear() {
+    document.getElementById('campo-id').value = '';
+    document.getElementById('modal-titulo').textContent = 'Nueva Actividad Cultural';
+    document.getElementById('form-entidad').reset();
+    modalFormulario.show();
+}
+
+function abrirModalEditar(id) {
+    const act = listaActividades.find(a => a.idActividad === id);
+    if (!act) return;
+
+    document.getElementById('campo-id').value = act.idActividad;
+    document.getElementById('modal-titulo').textContent = 'Editar Actividad Cultural';
+
+    const valHito = JSON.stringify({
+        nombreEstado: act.nombreEstado,
+        nombreMunicipio: act.nombreMunicipio,
+        nombreParroquia: act.nombreParroquia,
+        idHito: act.idHito
+    });
+    document.getElementById('campo-hito').value = valHito;
+    document.getElementById('campo-nombre').value = act.nombre;
+    document.getElementById('campo-inicio').value = act.fechaInicio;
+    document.getElementById('campo-fin').value = act.fechaFin;
+    document.getElementById('campo-descripcion').value = act.descripcion;
+
+    modalFormulario.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const id = document.getElementById('campo-id').value;
+    const hitoRef = JSON.parse(document.getElementById('campo-hito').value);
+
+    const payload = {
+        nombre: document.getElementById('campo-nombre').value.trim(),
+        descripcion: document.getElementById('campo-descripcion').value.trim(),
+        fechaInicio: document.getElementById('campo-inicio').value,
+        fechaFin: document.getElementById('campo-fin').value,
+        nombreEstado: hitoRef.nombreEstado,
+        nombreMunicipio: hitoRef.nombreMunicipio,
+        nombreParroquia: hitoRef.nombreParroquia,
+        idHito: hitoRef.idHito
+    };
+
+    const res = id
+        ? await api.put(`/actividades/${id}`, payload)
+        : await api.post('/actividades', payload);
+
+    if (res) {
+        modalFormulario.hide();
+        await cargarTabla();
+    }
+}
+
+async function eliminarRegistro(id) {
+    if (!confirm('¿Eliminar esta actividad cultural?')) return;
+    const res = await api.delete(`/actividades/${id}`);
+    if (res !== null) await cargarTabla();
+}
+</file>
+
+<file path="js/entidades/anclajes.js">
+const PLANTILLA_REPORTE = 'reporte-anclajes';
+let modalFormulario;
+let listaAnclajes = [];
+let listaHitos = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
+
+    document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, listaAnclajes);
+    });
+
+    await cargarHitosSelect();
+    await cargarTabla();
+});
+
+async function cargarHitosSelect() {
+    listaHitos = await api.get('/hitos') || [];
+    const sel = document.getElementById('campo-hito');
+    sel.innerHTML = listaHitos.map(h => {
+        const val = JSON.stringify({
+            nombreEstado: h.id.nombreEstado,
+            nombreMunicipio: h.id.nombreMunicipio,
+            nombreParroquia: h.id.nombreParroquia,
+            idHito: h.id.idHito
+        });
+        return `<option value='${val}'>${h.nombreHito} (${h.id.nombreParroquia}, ${h.id.nombreEstado})</option>`;
+    }).join('');
+}
+
+async function cargarTabla() {
+    listaAnclajes = await api.get('/anclajes') || [];
+    const tbody = document.getElementById('tabla-body');
+
+    tbody.innerHTML = listaAnclajes.map(a => {
+        const hitoObj = listaHitos.find(h =>
+            h.id.nombreEstado === a.id.nombreEstado &&
+            h.id.nombreMunicipio === a.id.nombreMunicipio &&
+            h.id.nombreParroquia === a.id.nombreParroquia &&
+            h.id.idHito === a.id.idHito
+        );
+        const nombreHito = hitoObj ? hitoObj.nombreHito : `Hito #${a.id.idHito} (${a.id.nombreParroquia})`;
+        const keyArgs = `'${encodeURIComponent(a.id.nombreEstado)}', '${encodeURIComponent(a.id.nombreMunicipio)}', '${encodeURIComponent(a.id.nombreParroquia)}', ${a.id.idHito}, ${a.id.idAnclaje}`;
+
+        return `
+        <tr>
+            <td class="fw-semibold">${nombreHito}</td>
+            <td>#${a.id.idAnclaje}</td>
+            <td><small>${a.latitudAnclaje}, ${a.longitudAnclaje} (${a.altitudSuelo}m)</small></td>
+            <td><small>Az: ${a.azimut}° | Inc: ${a.inclinacion}° | Rot: ${a.rotacion}°</small></td>
+            <td><small>${a.radioEfectividad}m / x${a.escalaVisualizacion}</small></td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary me-1" data-tabla="punto_anclaje" data-accion="UPDATE"
+                    onclick="abrirModalEditar(${keyArgs})">
+                    Editar
+                </button>
+                <button class="btn btn-sm btn-outline-danger" data-tabla="punto_anclaje" data-accion="DELETE"
+                    onclick="eliminarRegistro(${keyArgs})">
+                    Eliminar
+                </button>
+            </td>
+        </tr>`;
+    }).join('');
+
+    if (window.auth) auth.aplicarPermisosDOM(tbody);
+}
+
+function abrirModalCrear() {
+    document.getElementById('modo-edicion').value = 'false';
+    document.getElementById('modal-titulo').textContent = 'Nuevo Punto de Anclaje AR';
+    document.getElementById('form-entidad').reset();
+    document.getElementById('campo-hito').disabled = false;
+    document.getElementById('campo-id-anclaje').readOnly = false;
+    document.getElementById('campo-escala').value = '1.000';
+    modalFormulario.show();
+}
+
+function abrirModalEditar(estEnc, munEnc, parEnc, idHito, idAnclaje) {
+    const est = decodeURIComponent(estEnc);
+    const mun = decodeURIComponent(munEnc);
+    const par = decodeURIComponent(parEnc);
+    const anc = listaAnclajes.find(a =>
+        a.id.nombreEstado === est && a.id.nombreMunicipio === mun && a.id.nombreParroquia === par &&
+        a.id.idHito === idHito && a.id.idAnclaje === idAnclaje
+    );
+    if (!anc) return;
+
+    document.getElementById('modo-edicion').value = 'true';
+    document.getElementById('modal-titulo').textContent = 'Editar Punto de Anclaje AR';
+
+    document.getElementById('campo-hito').value = JSON.stringify({
+        nombreEstado: est, nombreMunicipio: mun, nombreParroquia: par, idHito: idHito
+    });
+    document.getElementById('campo-hito').disabled = true;
+    document.getElementById('campo-id-anclaje').value = idAnclaje;
+    document.getElementById('campo-id-anclaje').readOnly = true;
+
+    document.getElementById('campo-latitud').value = anc.latitudAnclaje;
+    document.getElementById('campo-longitud').value = anc.longitudAnclaje;
+    document.getElementById('campo-altitud').value = anc.altitudSuelo;
+    document.getElementById('campo-azimut').value = anc.azimut;
+    document.getElementById('campo-inclinacion').value = anc.inclinacion;
+    document.getElementById('campo-rotacion').value = anc.rotacion;
+    document.getElementById('campo-radio').value = anc.radioEfectividad;
+    document.getElementById('campo-escala').value = anc.escalaVisualizacion;
+
+    modalFormulario.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const esEdicion = document.getElementById('modo-edicion').value === 'true';
+    const hitoRef = JSON.parse(document.getElementById('campo-hito').value);
+    const idAnclaje = parseInt(document.getElementById('campo-id-anclaje').value, 10);
+
+    const payload = {
+        id: {
+            nombreEstado: hitoRef.nombreEstado,
+            nombreMunicipio: hitoRef.nombreMunicipio,
+            nombreParroquia: hitoRef.nombreParroquia,
+            idHito: hitoRef.idHito,
+            idAnclaje: idAnclaje
+        },
+        latitudAnclaje: parseFloat(document.getElementById('campo-latitud').value),
+        longitudAnclaje: parseFloat(document.getElementById('campo-longitud').value),
+        altitudSuelo: parseFloat(document.getElementById('campo-altitud').value),
+        azimut: parseFloat(document.getElementById('campo-azimut').value),
+        inclinacion: parseFloat(document.getElementById('campo-inclinacion').value),
+        rotacion: parseFloat(document.getElementById('campo-rotacion').value),
+        radioEfectividad: parseFloat(document.getElementById('campo-radio').value),
+        escalaVisualizacion: parseFloat(document.getElementById('campo-escala').value)
+    };
+
+    let res;
+    if (esEdicion) {
+        const url = `/anclajes/${encodeURIComponent(hitoRef.nombreEstado)}/${encodeURIComponent(hitoRef.nombreMunicipio)}/${encodeURIComponent(hitoRef.nombreParroquia)}/${hitoRef.idHito}/${idAnclaje}`;
+        res = await api.put(url, payload);
+    } else {
+        res = await api.post('/anclajes', payload);
+    }
+
+    if (res) {
+        modalFormulario.hide();
+        await cargarTabla();
+    }
+}
+
+async function eliminarRegistro(estEnc, munEnc, parEnc, idHito, idAnclaje) {
+    if (!confirm('¿Eliminar este punto de anclaje AR?')) return;
+    const res = await api.delete(`/anclajes/${estEnc}/${munEnc}/${parEnc}/${idHito}/${idAnclaje}`);
+    if (res !== null) await cargarTabla();
+}
+</file>
+
+<file path="js/entidades/categorias.js">
+const PLANTILLA_REPORTE = 'reporte-categorias';
+let modalFormulario;
+let listaCategorias = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
+
+    document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, listaCategorias);
+    });
+
+    await cargarTabla();
+});
+
+async function cargarTabla() {
+    listaCategorias = await api.get('/categorias') || [];
+    const tbody = document.getElementById('tabla-body');
+
+    tbody.innerHTML = listaCategorias.map(c => `
+        <tr>
+            <td class="fw-semibold">${c.nombreCategoria}</td>
+            <td>${c.descripcion}</td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary me-1" data-tabla="categoria" data-accion="UPDATE"
+                    onclick="abrirModalEditar('${encodeURIComponent(c.nombreCategoria)}')">
+                    Editar
+                </button>
+                <button class="btn btn-sm btn-outline-danger" data-tabla="categoria" data-accion="DELETE"
+                    onclick="eliminarRegistro('${encodeURIComponent(c.nombreCategoria)}')">
+                    Eliminar
+                </button>
+            </td>
+        </tr>
+    `).join('');
+
+    if (window.auth) auth.aplicarPermisosDOM(tbody);
+}
+
+function abrirModalCrear() {
+    document.getElementById('modo-edicion').value = 'false';
+    document.getElementById('modal-titulo').textContent = 'Nueva Categoría';
+    document.getElementById('form-entidad').reset();
+    document.getElementById('campo-nombre').readOnly = false;
+    modalFormulario.show();
+}
+
+function abrirModalEditar(nombreEncoded) {
+    const nombre = decodeURIComponent(nombreEncoded);
+    const cat = listaCategorias.find(c => c.nombreCategoria === nombre);
+    if (!cat) return;
+
+    document.getElementById('modo-edicion').value = 'true';
+    document.getElementById('modal-titulo').textContent = 'Editar Categoría';
+    document.getElementById('campo-nombre').value = cat.nombreCategoria;
+    document.getElementById('campo-nombre').readOnly = true;
+    document.getElementById('campo-descripcion').value = cat.descripcion;
+    modalFormulario.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const esEdicion = document.getElementById('modo-edicion').value === 'true';
+    const nombreCategoria = document.getElementById('campo-nombre').value.trim();
+    const descripcion = document.getElementById('campo-descripcion').value.trim();
+
+    let res;
+    if (esEdicion) {
+        res = await api.put(`/categorias/${encodeURIComponent(nombreCategoria)}`, { nombreCategoria, descripcion });
+    } else {
+        res = await api.post('/categorias', { nombreCategoria, descripcion });
+    }
+
+    if (res) {
+        modalFormulario.hide();
+        await cargarTabla();
+    }
+}
+
+async function eliminarRegistro(nombreEncoded) {
+    if (!confirm('¿Eliminar esta categoría? No debe estar asignada a ningún hito.')) return;
+    const res = await api.delete(`/categorias/${nombreEncoded}`);
+    if (res !== null) await cargarTabla();
+}
+</file>
+
+<file path="js/entidades/detalles-ruta.js">
+const TABLA = 'detalle_ruta_parada';
+const ENDPOINT = '/detalles-ruta';
+const PLANTILLA_REPORTE = 'reporte-detalles-ruta';
+
+let registrosCache = [];
+let rutasCache = [];
+let modalBootstrap;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalBootstrap = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    await Promise.all([cargarRutasSelect(), cargarParadasSelect()]);
+    await cargarTabla();
+
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, registrosCache);
+    });
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+});
+
+async function cargarRutasSelect() {
+    try {
+        rutasCache = await api.get('/rutas');
+        const select = document.getElementById('campo-id-ruta');
+        select.innerHTML = rutasCache.map(r =>
+            `<option value="${r.idRuta}">${r.idRuta} - ${r.nombreRuta}</option>`
+        ).join('');
+    } catch (error) {
+        console.error('Error cargando rutas:', error);
+    }
+}
+
+async function cargarParadasSelect() {
+    try {
+        const paradas = await api.get('/paradas');
+        const select = document.getElementById('campo-codigo-terminal');
+        select.innerHTML = '<option value="">-- Sin parada de transporte --</option>' +
+            paradas.map(p => `<option value="${p.codigoTerminal}">${p.codigoTerminal} - ${p.nombreDescriptivo}</option>`).join('');
+    } catch (error) {
+        console.error('Error cargando paradas:', error);
+    }
+}
+
+async function cargarTabla() {
+    try {
+        registrosCache = await api.get(ENDPOINT);
+        const tbody = document.getElementById('tabla-body');
+
+        tbody.innerHTML = registrosCache.map(item => {
+            const rutaInfo = rutasCache.find(r => r.idRuta === item.id.idRuta);
+            const nombreRuta = rutaInfo ? `${item.id.idRuta} - ${rutaInfo.nombreRuta}` : `Ruta #${item.id.idRuta}`;
+            const paradaTexto = item.paradaTransporte
+                ? `${item.codigoTerminal} (${item.paradaTransporte.nombreDescriptivo})`
+                : (item.codigoTerminal || '<span class="text-muted">N/A</span>');
+
+            return `
+            <tr>
+                <td>${nombreRuta}</td>
+                <td><span class="badge bg-primary">${item.id.numeroSecuencia}</span></td>
+                <td>${item.idHito}</td>
+                <td>${paradaTexto}</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-warning"
+                            data-tabla="${TABLA}" data-accion="UPDATE"
+                            onclick="abrirModalEditar(${item.id.idRuta}, ${item.id.numeroSecuencia})">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger"
+                            data-tabla="${TABLA}" data-accion="DELETE"
+                            onclick="eliminarRegistro(${item.id.idRuta}, ${item.id.numeroSecuencia})">Eliminar</button>
+                </td>
+            </tr>`;
+        }).join('');
+
+        auth.aplicarPermisosDOM(tbody);
+    } catch (error) {
+        console.error('Error cargando detalles de ruta:', error);
+    }
+}
+
+function abrirModalCrear() {
+    document.getElementById('form-entidad').reset();
+    document.getElementById('modo-edicion').value = 'false';
+    document.getElementById('campo-id-ruta').disabled = false;
+    document.getElementById('campo-secuencia').disabled = false;
+    document.getElementById('modal-titulo').textContent = 'Agregar Punto a Ruta';
+    modalBootstrap.show();
+}
+
+function abrirModalEditar(idRuta, secuencia) {
+    const item = registrosCache.find(r => r.id.idRuta === idRuta && r.id.numeroSecuencia === secuencia);
+    if (!item) return;
+
+    document.getElementById('modo-edicion').value = 'true';
+    const selRuta = document.getElementById('campo-id-ruta');
+    const inpSec = document.getElementById('campo-secuencia');
+    selRuta.value = item.id.idRuta;
+    inpSec.value = item.id.numeroSecuencia;
+    selRuta.disabled = true;
+    inpSec.disabled = true;
+
+    document.getElementById('campo-id-hito').value = item.idHito;
+    document.getElementById('campo-codigo-terminal').value = item.codigoTerminal || '';
+
+    document.getElementById('modal-titulo').textContent = `Editar Secuencia ${secuencia} (Ruta #${idRuta})`;
+    modalBootstrap.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const esEdicion = document.getElementById('modo-edicion').value === 'true';
+    const idRuta = parseInt(document.getElementById('campo-id-ruta').value, 10);
+    const numeroSecuencia = parseInt(document.getElementById('campo-secuencia').value, 10);
+    const codTerminal = document.getElementById('campo-codigo-terminal').value;
+
+    const payload = {
+        id: { idRuta, numeroSecuencia },
+        idHito: parseInt(document.getElementById('campo-id-hito').value, 10),
+        codigoTerminal: codTerminal === '' ? null : codTerminal
+    };
+
+    try {
+        if (esEdicion) {
+            await api.put(`${ENDPOINT}/${idRuta}/${numeroSecuencia}`, payload);
+        } else {
+            await api.post(ENDPOINT, payload);
+        }
+        modalBootstrap.hide();
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function eliminarRegistro(idRuta, secuencia) {
+    if (!confirm(`¿Eliminar el punto #${secuencia} de la ruta ${idRuta}?`)) return;
+    try {
+        await api.delete(`${ENDPOINT}/${idRuta}/${secuencia}`);
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+</file>
+
+<file path="js/entidades/hitos.js">
+const PLANTILLA_REPORTE = 'reporte-hitos';
+let modalFormulario;
+let listaHitos = [];
+let listaEstados = [];
+let listaMunicipios = [];
+let listaParroquias = [];
+let listaCategorias = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
+
+    document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, listaHitos);
+    });
+
+    // Cascadas territoriales
+    document.getElementById('campo-estado').addEventListener('change', (e) => {
+        poblarMunicipios(e.target.value);
+    });
+    document.getElementById('campo-municipio').addEventListener('change', (e) => {
+        const est = document.getElementById('campo-estado').value;
+        poblarParroquias(est, e.target.value);
+    });
+
+    // Regla ck_hito_horario_libre_acceso
+    document.getElementById('campo-libre-acceso').addEventListener('change', (e) => {
+        toggleHorario(e.target.checked);
+    });
+
+    await cargarCatalogos();
+    await cargarTabla();
+});
+
+function toggleHorario(esLibreAcceso) {
+    const inpAp = document.getElementById('campo-apertura');
+    const inpCi = document.getElementById('campo-cierre');
+    inpAp.disabled = esLibreAcceso;
+    inpCi.disabled = esLibreAcceso;
+    inpAp.required = !esLibreAcceso;
+    inpCi.required = !esLibreAcceso;
+    if (esLibreAcceso) {
+        inpAp.value = '';
+        inpCi.value = '';
+    }
+}
+
+async function cargarCatalogos() {
+    [listaEstados, listaMunicipios, listaParroquias, listaCategorias] = await Promise.all([
+        api.get('/territorio/estados') || [],
+        api.get('/territorio/municipios') || [],
+        api.get('/territorio/parroquias') || [],
+        api.get('/categorias') || []
+    ]);
+
+    const contCat = document.getElementById('contenedor-categorias');
+    contCat.innerHTML = listaCategorias.map((c, idx) => `
+        <div class="form-check form-check-inline">
+            <input class="form-check-input chk-categoria" type="checkbox" value="${c.nombreCategoria}" id="cat-${idx}">
+            <label class="form-check-label" for="cat-${idx}">${c.nombreCategoria}</label>
+        </div>
+    `).join('');
+}
+
+function poblarEstados(estSel = null, munSel = null, parSel = null) {
+    const selEst = document.getElementById('campo-estado');
+    selEst.innerHTML = listaEstados.map(e => `<option value="${e.nombreEstado}">${e.nombreEstado}</option>`).join('');
+    if (estSel) selEst.value = estSel;
+    poblarMunicipios(selEst.value, munSel, parSel);
+}
+
+function poblarMunicipios(estado, munSel = null, parSel = null) {
+    const selMun = document.getElementById('campo-municipio');
+    const filtrados = listaMunicipios.filter(m => m.id.nombreEstado === estado);
+    selMun.innerHTML = filtrados.map(m => `<option value="${m.id.nombreMunicipio}">${m.id.nombreMunicipio}</option>`).join('');
+    if (munSel) selMun.value = munSel;
+    poblarParroquias(estado, selMun.value, parSel);
+}
+
+function poblarParroquias(estado, municipio, parSel = null) {
+    const selPar = document.getElementById('campo-parroquia');
+    const filtradas = listaParroquias.filter(p => p.id.nombreEstado === estado && p.id.nombreMunicipio === municipio);
+    selPar.innerHTML = filtradas.map(p => `<option value="${p.id.nombreParroquia}">${p.id.nombreParroquia}</option>`).join('');
+    if (parSel) selPar.value = parSel;
+}
+
+async function cargarTabla() {
+    listaHitos = await api.get('/hitos') || [];
+    const tbody = document.getElementById('tabla-body');
+
+    tbody.innerHTML = listaHitos.map(h => {
+        const cats = (h.categorias || []).map(c => `<span class="badge bg-info text-dark me-1">${c.nombreCategoria}</span>`).join('');
+        const horario = h.libreAcceso
+            ? '<span class="badge bg-success">Libre acceso</span>'
+            : `${h.horaApertura?.slice(0,5)} - ${h.horaCierre?.slice(0,5)}`;
+        const keyArgs = `'${encodeURIComponent(h.id.nombreEstado)}', '${encodeURIComponent(h.id.nombreMunicipio)}', '${encodeURIComponent(h.id.nombreParroquia)}', ${h.id.idHito}`;
+
+        return `
+        <tr>
+            <td><small>${h.id.nombreEstado} / ${h.id.nombreMunicipio} / <strong>${h.id.nombreParroquia}</strong></small></td>
+            <td>${h.id.idHito}</td>
+            <td class="fw-semibold">${h.nombreHito}</td>
+            <td><small>${h.latitudHito}, ${h.longitudHito} (${h.elevacion}m)</small></td>
+            <td>${horario}</td>
+            <td>${cats}</td>
+            <td><span class="badge bg-secondary">${h.estadoOperativo}</span></td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary me-1" data-tabla="hito" data-accion="UPDATE"
+                    onclick="abrirModalEditar(${keyArgs})">
+                    Editar
+                </button>
+                <button class="btn btn-sm btn-outline-danger" data-tabla="hito" data-accion="DELETE"
+                    onclick="eliminarRegistro(${keyArgs})">
+                    Eliminar
+                </button>
+            </td>
+        </tr>`;
+    }).join('');
+
+    if (window.auth) auth.aplicarPermisosDOM(tbody);
+}
+
+function abrirModalCrear() {
+    document.getElementById('modo-edicion').value = 'false';
+    document.getElementById('modal-titulo').textContent = 'Nuevo Hito Turístico';
+    document.getElementById('form-entidad').reset();
+
+    ['campo-estado', 'campo-municipio', 'campo-parroquia'].forEach(id => document.getElementById(id).disabled = false);
+    document.getElementById('campo-id-hito').readOnly = false;
+    document.getElementById('campo-libre-acceso').checked = true;
+    toggleHorario(true);
+
+    document.querySelectorAll('.chk-categoria').forEach(chk => chk.checked = false);
+    poblarEstados();
+    modalFormulario.show();
+}
+
+function abrirModalEditar(estEnc, munEnc, parEnc, idHito) {
+    const est = decodeURIComponent(estEnc);
+    const mun = decodeURIComponent(munEnc);
+    const par = decodeURIComponent(parEnc);
+    const hito = listaHitos.find(h =>
+        h.id.nombreEstado === est && h.id.nombreMunicipio === mun && h.id.nombreParroquia === par && h.id.idHito === idHito
+    );
+    if (!hito) return;
+
+    document.getElementById('modo-edicion').value = 'true';
+    document.getElementById('modal-titulo').textContent = 'Editar Hito Turístico';
+
+    poblarEstados(est, mun, par);
+    ['campo-estado', 'campo-municipio', 'campo-parroquia'].forEach(id => document.getElementById(id).disabled = true);
+
+    document.getElementById('campo-id-hito').value = hito.id.idHito;
+    document.getElementById('campo-id-hito').readOnly = true;
+    document.getElementById('campo-nombre').value = hito.nombreHito;
+    document.getElementById('campo-operativo').value = hito.estadoOperativo;
+    document.getElementById('campo-latitud').value = hito.latitudHito;
+    document.getElementById('campo-longitud').value = hito.longitudHito;
+    document.getElementById('campo-elevacion').value = hito.elevacion;
+
+    document.getElementById('campo-libre-acceso').checked = hito.libreAcceso;
+    toggleHorario(hito.libreAcceso);
+    if (!hito.libreAcceso) {
+        document.getElementById('campo-apertura').value = hito.horaApertura?.slice(0, 5) || '';
+        document.getElementById('campo-cierre').value = hito.horaCierre?.slice(0, 5) || '';
+    }
+
+    const catAsignadas = new Set((hito.categorias || []).map(c => c.nombreCategoria));
+    document.querySelectorAll('.chk-categoria').forEach(chk => {
+        chk.checked = catAsignadas.has(chk.value);
+    });
+
+    modalFormulario.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+
+    const categoriasSeleccionadas = Array.from(document.querySelectorAll('.chk-categoria:checked'))
+        .map(chk => ({ nombreCategoria: chk.value }));
+
+    if (categoriasSeleccionadas.length === 0) {
+        alert('Debe seleccionar al menos una categoría para el hito (Regla de participación total).');
+        return;
+    }
+
+    const esEdicion = document.getElementById('modo-edicion').value === 'true';
+    const est = document.getElementById('campo-estado').value;
+    const mun = document.getElementById('campo-municipio').value;
+    const par = document.getElementById('campo-parroquia').value;
+    const idHito = parseInt(document.getElementById('campo-id-hito').value, 10);
+    const libreAcceso = document.getElementById('campo-libre-acceso').checked;
+
+    const payload = {
+        id: {
+            nombreEstado: est,
+            nombreMunicipio: mun,
+            nombreParroquia: par,
+            idHito: idHito
+        },
+        nombreHito: document.getElementById('campo-nombre').value.trim(),
+        latitudHito: parseFloat(document.getElementById('campo-latitud').value),
+        longitudHito: parseFloat(document.getElementById('campo-longitud').value),
+        elevacion: parseFloat(document.getElementById('campo-elevacion').value),
+        libreAcceso: libreAcceso,
+        horaApertura: libreAcceso ? null : document.getElementById('campo-apertura').value + ':00',
+        horaCierre: libreAcceso ? null : document.getElementById('campo-cierre').value + ':00',
+        estadoOperativo: document.getElementById('campo-operativo').value,
+        categorias: categoriasSeleccionadas
+    };
+
+    let res;
+    if (esEdicion) {
+        const url = `/hitos/${encodeURIComponent(est)}/${encodeURIComponent(mun)}/${encodeURIComponent(par)}/${idHito}`;
+        res = await api.put(url, payload);
+    } else {
+        res = await api.post('/hitos', payload);
+    }
+
+    if (res) {
+        modalFormulario.hide();
+        await cargarTabla();
+    }
+}
+
+async function eliminarRegistro(estEnc, munEnc, parEnc, idHito) {
+    if (!confirm('¿Eliminar este hito turístico?')) return;
+    const res = await api.delete(`/hitos/${estEnc}/${munEnc}/${parEnc}/${idHito}`);
+    if (res !== null) await cargarTabla();
+}
+</file>
+
+<file path="js/entidades/paradas.js">
+const TABLA = 'parada_transporte';
+const ENDPOINT = '/paradas';
+const PLANTILLA_REPORTE = 'reporte-paradas';
+
+let registrosCache = [];
+let modalBootstrap;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalBootstrap = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    await cargarViasAdyacentesCheckboxes();
+    await cargarTabla();
+
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, registrosCache);
+    });
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+});
+
+async function cargarViasAdyacentesCheckboxes() {
+    try {
+        const vias = await api.get('/vias');
+        const contenedor = document.getElementById('contenedor-vias-adyacentes');
+        contenedor.innerHTML = vias.map(v => `
+            <div class="form-check">
+                <input class="form-check-input chk-via-ady" type="checkbox" value="${v.idVia}" id="via-ady-${v.idVia}">
+                <label class="form-check-label" for="via-ady-${v.idVia}">
+                    #${v.idVia} - ${v.nombreVia} <small class="text-muted">(${v.estadoVia})</small>
+                </label>
+            </div>
+        `).join('') || '<span class="text-danger small">No hay vías registradas. Crea una vía primero.</span>';
+    } catch (error) {
+        console.error('Error cargando vías:', error);
+    }
+}
+
+async function cargarTabla() {
+    try {
+        registrosCache = await api.get(ENDPOINT);
+        const tbody = document.getElementById('tabla-body');
+
+        tbody.innerHTML = registrosCache.map(item => `
+            <tr>
+                <td><strong>${item.codigoTerminal}</strong></td>
+                <td>${item.nombreDescriptivo}</td>
+                <td>${item.modalidadTransporte}</td>
+                <td>$${Number(item.tarifaBasica).toFixed(2)}</td>
+                <td>${item.capacidadAforo} pers. / ${item.frecuenciaPasoMin} min</td>
+                <td>${item.horaApertura} - ${item.horaCierre}</td>
+                <td>${item.nivelAccesibilidad}</td>
+                <td><span class="badge bg-info text-dark">${item.estadoDisponibilidad}</span></td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-warning"
+                            data-tabla="${TABLA}" data-accion="UPDATE"
+                            onclick="abrirModalEditar('${item.codigoTerminal}')">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger"
+                            data-tabla="${TABLA}" data-accion="DELETE"
+                            onclick="eliminarRegistro('${item.codigoTerminal}')">Eliminar</button>
+                </td>
+            </tr>
+        `).join('');
+
+        auth.aplicarPermisosDOM(tbody);
+    } catch (error) {
+        console.error('Error cargando paradas:', error);
+    }
+}
+
+function abrirModalCrear() {
+    document.getElementById('form-entidad').reset();
+    document.getElementById('modo-edicion').value = 'false';
+    document.getElementById('campo-codigo').readOnly = false;
+    document.getElementById('modal-titulo').textContent = 'Nueva Parada de Transporte';
+    modalBootstrap.show();
+}
+
+function abrirModalEditar(codigo) {
+    const item = registrosCache.find(r => r.codigoTerminal === codigo);
+    if (!item) return;
+
+    document.getElementById('modo-edicion').value = 'true';
+    const inpCodigo = document.getElementById('campo-codigo');
+    inpCodigo.value = item.codigoTerminal;
+    inpCodigo.readOnly = true;
+
+    document.getElementById('campo-nombre').value = item.nombreDescriptivo;
+    document.getElementById('campo-modalidad').value = item.modalidadTransporte;
+    document.getElementById('campo-accesibilidad').value = item.nivelAccesibilidad;
+    document.getElementById('campo-estado').value = item.estadoDisponibilidad;
+    document.getElementById('campo-tarifa').value = item.tarifaBasica;
+    document.getElementById('campo-aforo').value = item.capacidadAforo;
+    document.getElementById('campo-frecuencia').value = item.frecuenciaPasoMin;
+    document.getElementById('campo-apertura').value = item.horaApertura;
+    document.getElementById('campo-cierre').value = item.horaCierre;
+    document.getElementById('campo-latitud').value = item.latitudParada;
+    document.getElementById('campo-longitud').value = item.longitudParada;
+    document.getElementById('campo-elevacion').value = item.elevacionParada;
+
+    const equips = item.equipamientos || [];
+    document.querySelectorAll('.chk-equip').forEach(chk => {
+        chk.checked = equips.includes(chk.value);
+    });
+
+    const idsVias = (item.viasAdyacentes || []).map(v => v.idVia);
+    document.querySelectorAll('.chk-via-ady').forEach(chk => {
+        chk.checked = idsVias.includes(parseInt(chk.value, 10));
+    });
+
+    document.getElementById('modal-titulo').textContent = `Editar Parada ${codigo}`;
+    modalBootstrap.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const viasSeleccionadas = Array.from(document.querySelectorAll('.chk-via-ady:checked'))
+        .map(chk => ({ idVia: parseInt(chk.value, 10) }));
+
+    if (viasSeleccionadas.length === 0) {
+        alert('Regla R14: Debes seleccionar al menos una vía adyacente.');
+        return;
+    }
+
+    const esEdicion = document.getElementById('modo-edicion').value === 'true';
+    const codigo = document.getElementById('campo-codigo').value.trim();
+
+    const payload = {
+        codigoTerminal: codigo,
+        nombreDescriptivo: document.getElementById('campo-nombre').value,
+        modalidadTransporte: document.getElementById('campo-modalidad').value,
+        tarifaBasica: parseFloat(document.getElementById('campo-tarifa').value),
+        capacidadAforo: parseInt(document.getElementById('campo-aforo').value, 10),
+        frecuenciaPasoMin: parseInt(document.getElementById('campo-frecuencia').value, 10),
+        horaApertura: document.getElementById('campo-apertura').value,
+        horaCierre: document.getElementById('campo-cierre').value,
+        latitudParada: parseFloat(document.getElementById('campo-latitud').value),
+        longitudParada: parseFloat(document.getElementById('campo-longitud').value),
+        elevacionParada: parseFloat(document.getElementById('campo-elevacion').value),
+        nivelAccesibilidad: document.getElementById('campo-accesibilidad').value,
+        estadoDisponibilidad: document.getElementById('campo-estado').value,
+        equipamientos: Array.from(document.querySelectorAll('.chk-equip:checked')).map(c => c.value),
+        viasAdyacentes: viasSeleccionadas
+    };
+
+    try {
+        if (esEdicion) {
+            await api.put(`${ENDPOINT}/${encodeURIComponent(codigo)}`, payload);
+        } else {
+            await api.post(ENDPOINT, payload);
+        }
+        modalBootstrap.hide();
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function eliminarRegistro(codigo) {
+    if (!confirm(`¿Eliminar la parada ${codigo}?`)) return;
+    try {
+        await api.delete(`${ENDPOINT}/${encodeURIComponent(codigo)}`);
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+</file>
+
+<file path="js/entidades/productos.js">
+const TABLA = 'productos';
+const ENDPOINT = '/productos';
+const PLANTILLA_REPORTE = 'reporte-productos'; // Nombre de plantilla en jsreport
+
+let registrosCache = [];
+let modalBootstrap;
+
+document.addEventListener('DOMContentLoaded', () => {
+    modalBootstrap = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    cargarTabla();
+
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, registrosCache);
+    });
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+});
+
+async function cargarTabla() {
+    try {
+        registrosCache = await api.get(ENDPOINT);
+        const tbody = document.getElementById('tabla-body');
+
+        tbody.innerHTML = registrosCache.map(item => `
+            <tr>
+                <td>${item.id}</td>
+                <td>${item.nombre}</td>
+                <td>$${Number(item.precio).toFixed(2)}</td>
+                <td>${item.stock}</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-warning" 
+                            data-tabla="${TABLA}" data-accion="UPDATE"
+                            onclick="abrirModalEditar(${item.id})">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger" 
+                            data-tabla="${TABLA}" data-accion="DELETE"
+                            onclick="eliminarRegistro(${item.id})">Eliminar</button>
+                </td>
+            </tr>
+        `).join('');
+
+        // Reaplicar permisos de PostgreSQL sobre los botones recién creados en la tabla
+        auth.aplicarPermisosDOM(tbody);
+    } catch (error) {
+        console.error('Error cargando datos:', error);
+    }
+}
+
+function abrirModalCrear() {
+    document.getElementById('form-entidad').reset();
+    document.getElementById('campo-id').value = '';
+    document.getElementById('modal-titulo').textContent = 'Nuevo Producto';
+    modalBootstrap.show();
+}
+
+function abrirModalEditar(id) {
+    const item = registrosCache.find(r => r.id === id);
+    if (!item) return;
+
+    document.getElementById('campo-id').value = item.id;
+    document.getElementById('campo-nombre').value = item.nombre;
+    document.getElementById('campo-precio').value = item.precio;
+    document.getElementById('campo-stock').value = item.stock;
+    document.getElementById('modal-titulo').textContent = 'Editar Producto';
+    modalBootstrap.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const id = document.getElementById('campo-id').value;
+    const payload = {
+        nombre: document.getElementById('campo-nombre').value,
+        precio: parseFloat(document.getElementById('campo-precio').value),
+        stock: parseInt(document.getElementById('campo-stock').value, 10)
+    };
+
+    try {
+        if (id) {
+            await api.put(`${ENDPOINT}/${id}`, payload);
+        } else {
+            await api.post(ENDPOINT, payload);
+        }
+        modalBootstrap.hide();
+        cargarTabla();
+    } catch (error) {
+        console.error('Error al guardar:', error);
+    }
+}
+
+async function eliminarRegistro(id) {
+    if (!confirm('¿Estás seguro de eliminar este registro?')) return;
+    try {
+        await api.delete(`${ENDPOINT}/${id}`);
+        cargarTabla();
+    } catch (error) {
+        console.error('Error al eliminar:', error);
+    }
+}
+</file>
+
+<file path="js/entidades/rutas.js">
+const TABLA = 'ruta_turistica';
+const ENDPOINT = '/rutas';
+const PLANTILLA_REPORTE = 'reporte-rutas';
+
+let registrosCache = [];
+let modalBootstrap;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalBootstrap = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    await cargarParadasSelect();
+    await cargarTabla();
+
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, registrosCache);
+    });
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+});
+
+async function cargarParadasSelect() {
+    try {
+        const paradas = await api.get('/paradas');
+        const select = document.getElementById('det-codigo-terminal');
+        select.innerHTML = '<option value="">-- Ninguna parada asociada --</option>' +
+            paradas.map(p => `<option value="${p.codigoTerminal}">${p.codigoTerminal} - ${p.nombreDescriptivo}</option>`).join('');
+    } catch (error) {
+        console.error('Error cargando paradas:', error);
+    }
+}
+
+async function cargarTabla() {
+    try {
+        registrosCache = await api.get(ENDPOINT);
+        const tbody = document.getElementById('tabla-body');
+
+        tbody.innerHTML = registrosCache.map(item => `
+            <tr>
+                <td>${item.idRuta}</td>
+                <td>${item.nombreRuta}</td>
+                <td>${item.tipoRuta}</td>
+                <td>${item.nombreEstadoOrigen} / ${item.nombreMunicipioOrigen}</td>
+                <td>${item.nivelDificultad}</td>
+                <td>${item.mejorHorarioInicio}</td>
+                <td>${item.duracionEstimada} min</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-warning"
+                            data-tabla="${TABLA}" data-accion="UPDATE"
+                            onclick="abrirModalEditar(${item.idRuta})">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger"
+                            data-tabla="${TABLA}" data-accion="DELETE"
+                            onclick="eliminarRegistro(${item.idRuta})">Eliminar</button>
+                </td>
+            </tr>
+        `).join('');
+
+        auth.aplicarPermisosDOM(tbody);
+    } catch (error) {
+        console.error('Error cargando rutas:', error);
+    }
+}
+
+function toggleBloqueDetalleInicial(mostrar) {
+    const bloque = document.getElementById('bloque-detalle-inicial');
+    bloque.style.display = mostrar ? 'block' : 'none';
+    bloque.querySelectorAll('input, select').forEach(el => {
+        el.disabled = !mostrar;
+    });
+}
+
+function abrirModalCrear() {
+    document.getElementById('form-entidad').reset();
+    document.getElementById('campo-id').value = '';
+    document.getElementById('modal-titulo').textContent = 'Nueva Ruta Turística';
+    toggleBloqueDetalleInicial(true);
+    modalBootstrap.show();
+}
+
+function abrirModalEditar(idRuta) {
+    const item = registrosCache.find(r => r.idRuta === idRuta);
+    if (!item) return;
+
+    document.getElementById('campo-id').value = item.idRuta;
+    document.getElementById('campo-nombre').value = item.nombreRuta;
+    document.getElementById('campo-tipo').value = item.tipoRuta;
+    document.getElementById('campo-estado').value = item.nombreEstadoOrigen;
+    document.getElementById('campo-municipio').value = item.nombreMunicipioOrigen;
+    document.getElementById('campo-dificultad').value = item.nivelDificultad;
+    document.getElementById('campo-horario').value = item.mejorHorarioInicio;
+    document.getElementById('campo-duracion').value = item.duracionEstimada;
+
+    document.getElementById('modal-titulo').textContent = `Editar Ruta #${item.idRuta}`;
+    toggleBloqueDetalleInicial(false);
+    modalBootstrap.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const id = document.getElementById('campo-id').value;
+
+    const rutaPayload = {
+        nombreRuta: document.getElementById('campo-nombre').value,
+        tipoRuta: document.getElementById('campo-tipo').value,
+        nombreEstadoOrigen: document.getElementById('campo-estado').value,
+        nombreMunicipioOrigen: document.getElementById('campo-municipio').value,
+        nivelDificultad: document.getElementById('campo-dificultad').value,
+        mejorHorarioInicio: document.getElementById('campo-horario').value,
+        duracionEstimada: parseInt(document.getElementById('campo-duracion').value, 10)
+    };
+
+    try {
+        if (id) {
+            await api.put(`${ENDPOINT}/${id}`, rutaPayload);
+        } else {
+            const codTerminal = document.getElementById('det-codigo-terminal').value;
+            const crearRutaRequest = {
+                ruta: rutaPayload,
+                detalleInicial: {
+                    id: { numeroSecuencia: 1 },
+                    idHito: parseInt(document.getElementById('det-id-hito').value, 10),
+                    codigoTerminal: codTerminal === '' ? null : codTerminal
+                }
+            };
+            await api.post(ENDPOINT, crearRutaRequest);
+        }
+        modalBootstrap.hide();
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function eliminarRegistro(idRuta) {
+    if (!confirm(`¿Eliminar la ruta turística #${idRuta}?`)) return;
+    try {
+        await api.delete(`${ENDPOINT}/${idRuta}`);
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+</file>
+
+<file path="js/entidades/territorio.js">
+let modalEstado, modalMunicipio, modalParroquia;
+let listaEstados = [];
+let listaMunicipios = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalEstado = new bootstrap.Modal(document.getElementById('modal-estado'));
+    modalMunicipio = new bootstrap.Modal(document.getElementById('modal-municipio'));
+    modalParroquia = new bootstrap.Modal(document.getElementById('modal-parroquia'));
+
+    document.getElementById('form-estado').addEventListener('submit', guardarEstado);
+    document.getElementById('form-municipio').addEventListener('submit', guardarMunicipio);
+    document.getElementById('form-parroquia').addEventListener('submit', guardarParroquia);
+
+    // Cascada Estado -> Municipio en modal de Parroquia
+    document.getElementById('par-estado').addEventListener('change', (e) => {
+        filtrarMunicipiosSelect(e.target.value);
+    });
+
+    await cargarTodo();
+});
+
+async function cargarTodo() {
+    await cargarEstados();
+    await cargarMunicipios();
+    await cargarParroquias();
+}
+
+// ================= ESTADOS =================
+async function cargarEstados() {
+    listaEstados = await api.get('/territorio/estados') || [];
+    const tbody = document.getElementById('tabla-estados');
+    tbody.innerHTML = listaEstados.map(e => `
+        <tr>
+            <td class="fw-semibold">${e.nombreEstado}</td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-danger" data-tabla="estado" data-accion="DELETE"
+                    onclick="eliminarEstado('${encodeURIComponent(e.nombreEstado)}')">
+                    Eliminar
+                </button>
+            </td>
+        </tr>
+    `).join('');
+    if (window.auth) auth.aplicarPermisosDOM(tbody);
+}
+
+function abrirModalEstado() {
+    document.getElementById('form-estado').reset();
+    modalEstado.show();
+}
+
+async function guardarEstado(e) {
+    e.preventDefault();
+    const nombreEstado = document.getElementById('est-nombre').value.trim();
+    const res = await api.post('/territorio/estados', { nombreEstado });
+    if (res) {
+        modalEstado.hide();
+        await cargarTodo();
+    }
+}
+
+async function eliminarEstado(nombreEncoded) {
+    if (!confirm('¿Eliminar este estado? No debe tener municipios asociados.')) return;
+    const res = await api.delete(`/territorio/estados/${nombreEncoded}`);
+    if (res !== null) await cargarTodo();
+}
+
+// ================= MUNICIPIOS =================
+async function cargarMunicipios() {
+    listaMunicipios = await api.get('/territorio/municipios') || [];
+    const tbody = document.getElementById('tabla-municipios');
+    tbody.innerHTML = listaMunicipios.map(m => `
+        <tr>
+            <td>${m.id.nombreEstado}</td>
+            <td class="fw-semibold">${m.id.nombreMunicipio}</td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-danger" data-tabla="municipio" data-accion="DELETE"
+                    onclick="eliminarMunicipio('${encodeURIComponent(m.id.nombreEstado)}', '${encodeURIComponent(m.id.nombreMunicipio)}')">
+                    Eliminar
+                </button>
+            </td>
+        </tr>
+    `).join('');
+    if (window.auth) auth.aplicarPermisosDOM(tbody);
+}
+
+function abrirModalMunicipio() {
+    document.getElementById('form-municipio').reset();
+    const sel = document.getElementById('mun-estado');
+    sel.innerHTML = listaEstados.map(e => `<option value="${e.nombreEstado}">${e.nombreEstado}</option>`).join('');
+    modalMunicipio.show();
+}
+
+async function guardarMunicipio(e) {
+    e.preventDefault();
+    const body = {
+        id: {
+            nombreEstado: document.getElementById('mun-estado').value,
+            nombreMunicipio: document.getElementById('mun-nombre').value.trim()
+        }
+    };
+    const res = await api.post('/territorio/municipios', body);
+    if (res) {
+        modalMunicipio.hide();
+        await cargarTodo();
+    }
+}
+
+async function eliminarMunicipio(estEncoded, munEncoded) {
+    if (!confirm('¿Eliminar este municipio?')) return;
+    const res = await api.delete(`/territorio/municipios/${estEncoded}/${munEncoded}`);
+    if (res !== null) await cargarTodo();
+}
+
+// ================= PARROQUIAS =================
+async function cargarParroquias() {
+    const parroquias = await api.get('/territorio/parroquias') || [];
+    const tbody = document.getElementById('tabla-parroquias');
+    tbody.innerHTML = parroquias.map(p => `
+        <tr>
+            <td>${p.id.nombreEstado}</td>
+            <td>${p.id.nombreMunicipio}</td>
+            <td class="fw-semibold">${p.id.nombreParroquia}</td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-danger" data-tabla="parroquia" data-accion="DELETE"
+                    onclick="eliminarParroquia('${encodeURIComponent(p.id.nombreEstado)}', '${encodeURIComponent(p.id.nombreMunicipio)}', '${encodeURIComponent(p.id.nombreParroquia)}')">
+                    Eliminar
+                </button>
+            </td>
+        </tr>
+    `).join('');
+    if (window.auth) auth.aplicarPermisosDOM(tbody);
+}
+
+function filtrarMunicipiosSelect(estadoSeleccionado) {
+    const filtrados = listaMunicipios.filter(m => m.id.nombreEstado === estadoSeleccionado);
+    const selMun = document.getElementById('par-municipio');
+    selMun.innerHTML = filtrados.map(m => `<option value="${m.id.nombreMunicipio}">${m.id.nombreMunicipio}</option>`).join('');
+}
+
+function abrirModalParroquia() {
+    document.getElementById('form-parroquia').reset();
+    const selEst = document.getElementById('par-estado');
+    selEst.innerHTML = listaEstados.map(e => `<option value="${e.nombreEstado}">${e.nombreEstado}</option>`).join('');
+    if (listaEstados.length > 0) {
+        filtrarMunicipiosSelect(listaEstados[0].nombreEstado);
+    }
+    modalParroquia.show();
+}
+
+async function guardarParroquia(e) {
+    e.preventDefault();
+    const body = {
+        id: {
+            nombreEstado: document.getElementById('par-estado').value,
+            nombreMunicipio: document.getElementById('par-municipio').value,
+            nombreParroquia: document.getElementById('par-nombre').value.trim()
+        }
+    };
+    const res = await api.post('/territorio/parroquias', body);
+    if (res) {
+        modalParroquia.hide();
+        await cargarParroquias();
+    }
+}
+
+async function eliminarParroquia(estEncoded, munEncoded, parEncoded) {
+    if (!confirm('¿Eliminar esta parroquia?')) return;
+    const res = await api.delete(`/territorio/parroquias/${estEncoded}/${munEncoded}/${parEncoded}`);
+    if (res !== null) await cargarParroquias();
+}
+</file>
+
+<file path="js/entidades/tramos.js">
+const TABLA = 'tramo';
+const ENDPOINT = '/tramos';
+const PLANTILLA_REPORTE = 'reporte-tramos';
+
+let registrosCache = [];
+let viasCache = [];
+let modalBootstrap;
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalBootstrap = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    await cargarViasSelect();
+    await cargarTabla();
+
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, registrosCache);
+    });
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+});
+
+async function cargarViasSelect() {
+    try {
+        viasCache = await api.get('/vias');
+        const select = document.getElementById('campo-id-via');
+        select.innerHTML = viasCache.map(v =>
+            `<option value="${v.idVia}">${v.idVia} - ${v.nombreVia}</option>`
+        ).join('');
+    } catch (error) {
+        console.error('Error cargando vías:', error);
+    }
+}
+
+async function cargarTabla() {
+    try {
+        registrosCache = await api.get(ENDPOINT);
+        const tbody = document.getElementById('tabla-body');
+
+        tbody.innerHTML = registrosCache.map(item => {
+            const viaInfo = viasCache.find(v => v.idVia === item.id.idVia);
+            const nombreVia = viaInfo ? `${item.id.idVia} - ${viaInfo.nombreVia}` : `Vía #${item.id.idVia}`;
+            return `
+            <tr>
+                <td>${nombreVia}</td>
+                <td>${item.id.idTramo}</td>
+                <td>${item.latitudInicio}, ${item.longitudInicio} (${item.elevacionInicio}m)</td>
+                <td>${item.latitudFinal}, ${item.longitudFinal} (${item.elevacionFinal}m)</td>
+                <td>${item.longitudMetros} m</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-warning"
+                            data-tabla="${TABLA}" data-accion="UPDATE"
+                            onclick="abrirModalEditar(${item.id.idVia}, ${item.id.idTramo})">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger"
+                            data-tabla="${TABLA}" data-accion="DELETE"
+                            onclick="eliminarRegistro(${item.id.idVia}, ${item.id.idTramo})">Eliminar</button>
+                </td>
+            </tr>`;
+        }).join('');
+
+        auth.aplicarPermisosDOM(tbody);
+    } catch (error) {
+        console.error('Error cargando tramos:', error);
+    }
+}
+
+function abrirModalCrear() {
+    document.getElementById('form-entidad').reset();
+    document.getElementById('modo-edicion').value = 'false';
+    document.getElementById('campo-id-via').disabled = false;
+    document.getElementById('campo-id-tramo').disabled = false;
+    document.getElementById('modal-titulo').textContent = 'Nuevo Tramo';
+    modalBootstrap.show();
+}
+
+function abrirModalEditar(idVia, idTramo) {
+    const item = registrosCache.find(r => r.id.idVia === idVia && r.id.idTramo === idTramo);
+    if (!item) return;
+
+    document.getElementById('modo-edicion').value = 'true';
+    const selVia = document.getElementById('campo-id-via');
+    const inpTramo = document.getElementById('campo-id-tramo');
+    selVia.value = item.id.idVia;
+    inpTramo.value = item.id.idTramo;
+    selVia.disabled = true;
+    inpTramo.disabled = true;
+
+    document.getElementById('campo-lat-ini').value = item.latitudInicio;
+    document.getElementById('campo-lng-ini').value = item.longitudInicio;
+    document.getElementById('campo-elev-ini').value = item.elevacionInicio;
+    document.getElementById('campo-lat-fin').value = item.latitudFinal;
+    document.getElementById('campo-lng-fin').value = item.longitudFinal;
+    document.getElementById('campo-elev-fin').value = item.elevacionFinal;
+    document.getElementById('campo-metros').value = item.longitudMetros;
+
+    document.getElementById('modal-titulo').textContent = `Editar Tramo ${idVia}-${idTramo}`;
+    modalBootstrap.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const esEdicion = document.getElementById('modo-edicion').value === 'true';
+    const idVia = parseInt(document.getElementById('campo-id-via').value, 10);
+    const idTramo = parseInt(document.getElementById('campo-id-tramo').value, 10);
+
+    const payload = {
+        id: { idVia, idTramo },
+        latitudInicio: parseFloat(document.getElementById('campo-lat-ini').value),
+        longitudInicio: parseFloat(document.getElementById('campo-lng-ini').value),
+        elevacionInicio: parseFloat(document.getElementById('campo-elev-ini').value),
+        latitudFinal: parseFloat(document.getElementById('campo-lat-fin').value),
+        longitudFinal: parseFloat(document.getElementById('campo-lng-fin').value),
+        elevacionFinal: parseFloat(document.getElementById('campo-elev-fin').value),
+        longitudMetros: parseFloat(document.getElementById('campo-metros').value)
+    };
+
+    try {
+        if (esEdicion) {
+            await api.put(`${ENDPOINT}/${idVia}/${idTramo}`, payload);
+        } else {
+            await api.post(ENDPOINT, payload);
+        }
+        modalBootstrap.hide();
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function eliminarRegistro(idVia, idTramo) {
+    if (!confirm(`¿Eliminar el tramo ${idTramo} de la vía ${idVia}?`)) return;
+    try {
+        await api.delete(`${ENDPOINT}/${idVia}/${idTramo}`);
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+</file>
+
+<file path="js/entidades/vias.js">
+const TABLA = 'via';
+const ENDPOINT = '/vias';
+const PLANTILLA_REPORTE = 'reporte-vias';
+
+let registrosCache = [];
+let modalBootstrap;
+
+document.addEventListener('DOMContentLoaded', () => {
+    modalBootstrap = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    cargarTabla();
+
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, registrosCache);
+    });
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+});
+
+async function cargarTabla() {
+    try {
+        registrosCache = await api.get(ENDPOINT);
+        const tbody = document.getElementById('tabla-body');
+
+        tbody.innerHTML = registrosCache.map(item => `
+            <tr>
+                <td>${item.idVia}</td>
+                <td>${item.nombreVia}</td>
+                <td>${item.tipoInfraestructura}</td>
+                <td>${item.tipoDesnivel}</td>
+                <td>${item.condicionTerreno}</td>
+                <td>${(item.modosRecorrido || []).join(', ') || '-'}</td>
+                <td><span class="badge bg-secondary">${item.estadoVia}</span></td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-warning"
+                            data-tabla="${TABLA}" data-accion="UPDATE"
+                            onclick="abrirModalEditar(${item.idVia})">Editar</button>
+                    <button class="btn btn-sm btn-outline-danger"
+                            data-tabla="${TABLA}" data-accion="DELETE"
+                            onclick="eliminarRegistro(${item.idVia})">Eliminar</button>
+                </td>
+            </tr>
+        `).join('');
+
+        auth.aplicarPermisosDOM(tbody);
+    } catch (error) {
+        console.error('Error cargando vías:', error);
+    }
+}
+
+function toggleBloqueTramoInicial(mostrar) {
+    const bloque = document.getElementById('bloque-tramo-inicial');
+    bloque.style.display = mostrar ? 'block' : 'none';
+    bloque.querySelectorAll('input').forEach(inp => {
+        inp.disabled = !mostrar;
+    });
+}
+
+function abrirModalCrear() {
+    document.getElementById('form-entidad').reset();
+    document.getElementById('campo-id').value = '';
+    document.getElementById('modal-titulo').textContent = 'Nueva Vía (con Tramo Inicial)';
+    toggleBloqueTramoInicial(true);
+    modalBootstrap.show();
+}
+
+function abrirModalEditar(idVia) {
+    const item = registrosCache.find(r => r.idVia === idVia);
+    if (!item) return;
+
+    document.getElementById('campo-id').value = item.idVia;
+    document.getElementById('campo-nombre').value = item.nombreVia;
+    document.getElementById('campo-estado').value = item.estadoVia;
+    document.getElementById('campo-infraestructura').value = item.tipoInfraestructura;
+    document.getElementById('campo-desnivel').value = item.tipoDesnivel;
+    document.getElementById('campo-terreno').value = item.condicionTerreno;
+
+    const modos = item.modosRecorrido || [];
+    document.querySelectorAll('.chk-modo').forEach(chk => {
+        chk.checked = modos.includes(chk.value);
+    });
+
+    document.getElementById('modal-titulo').textContent = `Editar Vía #${item.idVia}`;
+    toggleBloqueTramoInicial(false);
+    modalBootstrap.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+    const id = document.getElementById('campo-id').value;
+    const modosSeleccionados = Array.from(document.querySelectorAll('.chk-modo:checked')).map(c => c.value);
+
+    const viaPayload = {
+        nombreVia: document.getElementById('campo-nombre').value,
+        tipoInfraestructura: document.getElementById('campo-infraestructura').value,
+        tipoDesnivel: document.getElementById('campo-desnivel').value,
+        condicionTerreno: document.getElementById('campo-terreno').value,
+        estadoVia: document.getElementById('campo-estado').value,
+        modosRecorrido: modosSeleccionados
+    };
+
+    try {
+        if (id) {
+            await api.put(`${ENDPOINT}/${id}`, viaPayload);
+        } else {
+            const crearViaRequest = {
+                via: viaPayload,
+                tramoInicial: {
+                    id: { idTramo: 1 },
+                    latitudInicio: parseFloat(document.getElementById('tramo-lat-ini').value),
+                    longitudInicio: parseFloat(document.getElementById('tramo-lng-ini').value),
+                    elevacionInicio: parseFloat(document.getElementById('tramo-elev-ini').value),
+                    latitudFinal: parseFloat(document.getElementById('tramo-lat-fin').value),
+                    longitudFinal: parseFloat(document.getElementById('tramo-lng-fin').value),
+                    elevacionFinal: parseFloat(document.getElementById('tramo-elev-fin').value),
+                    longitudMetros: parseFloat(document.getElementById('tramo-metros').value)
+                }
+            };
+            await api.post(ENDPOINT, crearViaRequest);
+        }
+        modalBootstrap.hide();
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function eliminarRegistro(idVia) {
+    if (!confirm('¿Eliminar esta vía y todos sus tramos asociados?')) return;
+    try {
+        await api.delete(`${ENDPOINT}/${idVia}`);
+        cargarTabla();
+    } catch (error) {
+        alert(error.message);
+    }
+}
+</file>
+
+<file path="actividades.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Actividades Culturales</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Actividades Culturales</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="actividad_cultural" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="actividad_cultural" data-accion="INSERT">
+                        + Nueva Actividad
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Actividad</th>
+                                    <th>Hito Sede</th>
+                                    <th>Fechas</th>
+                                    <th>Descripción</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Actividad -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Actividad Cultural</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="campo-id">
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Hito Turístico Sede</label>
+                            <select id="campo-hito" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre de la Actividad</label>
+                            <input type="text" id="campo-nombre" class="form-control" maxlength="150" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Fecha Inicio</label>
+                            <input type="date" id="campo-inicio" class="form-control" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Fecha Fin (≥ Inicio)</label>
+                            <input type="date" id="campo-fin" class="form-control" required>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Descripción</label>
+                            <textarea id="campo-descripcion" class="form-control" rows="3" required></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/actividades.js"></script>
+</body>
+</html>
+</file>
+
+<file path="anclajes.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puntos de Anclaje AR</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Puntos de Anclaje AR (Visor Realidad Aumentada)</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="punto_anclaje" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="punto_anclaje" data-accion="INSERT">
+                        + Nuevo Anclaje AR
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Hito</th>
+                                    <th>ID Anclaje</th>
+                                    <th>Coordenadas / Altitud</th>
+                                    <th>Azimut / Inclinación / Rot.</th>
+                                    <th>Radio (m) / Escala</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Punto de Anclaje -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Punto de Anclaje AR</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="modo-edicion" value="false">
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Hito Asociado</label>
+                            <select id="campo-hito" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">ID Anclaje (> 0)</label>
+                            <input type="number" min="1" id="campo-id-anclaje" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Latitud (-90 a 90)</label>
+                            <input type="number" step="any" min="-90" max="90" id="campo-latitud" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Longitud (-180 a 180)</label>
+                            <input type="number" step="any" min="-180" max="180" id="campo-longitud" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Altitud Suelo (m)</label>
+                            <input type="number" step="0.01" id="campo-altitud" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Azimut (0 a 359.99°)</label>
+                            <input type="number" step="0.01" min="0" max="359.99" id="campo-azimut" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Inclinación (-90 a 90°)</label>
+                            <input type="number" step="0.01" min="-90" max="90" id="campo-inclinacion" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Rotación (0 a 359.99°)</label>
+                            <input type="number" step="0.01" min="0" max="359.99" id="campo-rotacion" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Radio Efectividad (m > 0)</label>
+                            <input type="number" step="0.01" min="0.01" id="campo-radio" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Escala Visualización (> 0)</label>
+                            <input type="number" step="0.001" min="0.001" value="1.000" id="campo-escala" class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/anclajes.js"></script>
+</body>
+</html>
+</file>
+
+<file path="categorias.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Categorías</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Categorías de Hitos Turísticos</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="categoria" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="categoria" data-accion="INSERT">
+                        + Nueva Categoría
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Nombre Categoría</th>
+                                    <th>Descripción</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Categoría -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Categoría</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="modo-edicion" value="false">
+
+                    <div class="mb-3">
+                        <label class="form-label">Nombre de Categoría (PK)</label>
+                        <input type="text" id="campo-nombre" class="form-control" maxlength="80" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción</label>
+                        <textarea id="campo-descripcion" class="form-control" rows="3" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/categorias.js"></script>
+</body>
+</html>
+</file>
+
+<file path="detalles-ruta.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle Ruta - Parada</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Detalle de Ruta y Paradas</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="detalle_ruta_parada" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="detalle_ruta_parada" data-accion="INSERT">
+                        + Agregar Punto a Ruta
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Ruta Turística</th>
+                                    <th>Secuencia</th>
+                                    <th>ID Hito</th>
+                                    <th>Parada de Transporte</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Detalle -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Detalle Ruta - Parada</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="modo-edicion" value="false">
+
+                    <div class="mb-3">
+                        <label class="form-label">Ruta Turística</label>
+                        <select id="campo-id-ruta" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Número de Secuencia (> 0)</label>
+                        <input type="number" min="1" id="campo-secuencia" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">ID Hito (FK)</label>
+                        <input type="number" min="1" id="campo-id-hito" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Parada de Transporte (Opcional)</label>
+                        <select id="campo-codigo-terminal" class="form-select"></select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/detalles-ruta.js"></script>
+</body>
+</html>
+</file>
+
+<file path="hitos.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Hitos Turísticos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Hitos Turísticos</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="hito" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="hito" data-accion="INSERT">
+                        + Nuevo Hito
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Ubicación (Est / Mun / Par)</th>
+                                    <th>ID</th>
+                                    <th>Nombre del Hito</th>
+                                    <th>Coordenadas / Elev.</th>
+                                    <th>Acceso / Horario</th>
+                                    <th>Categorías</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Hito -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Hito Turístico</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="modo-edicion" value="false">
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Estado</label>
+                            <select id="campo-estado" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Municipio</label>
+                            <select id="campo-municipio" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Parroquia</label>
+                            <select id="campo-parroquia" class="form-select" required></select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label">ID Hito (> 0)</label>
+                            <input type="number" min="1" id="campo-id-hito" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Nombre del Hito</label>
+                            <input type="text" id="campo-nombre" class="form-control" maxlength="150" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Estado Operativo</label>
+                            <select id="campo-operativo" class="form-select" required>
+                                <option value="operativo">Operativo</option>
+                                <option value="en_restauracion">En restauración</option>
+                                <option value="cerrado_temporalmente">Cerrado temporalmente</option>
+                                <option value="inactivo">Inactivo</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Latitud (-90 a 90)</label>
+                            <input type="number" step="any" min="-90" max="90" id="campo-latitud" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Longitud (-180 a 180)</label>
+                            <input type="number" step="any" min="-180" max="180" id="campo-longitud" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Elevación (m)</label>
+                            <input type="number" step="0.01" id="campo-elevacion" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" id="campo-libre-acceso" checked>
+                                <label class="form-check-label" for="campo-libre-acceso">Libre Acceso (24h sin horario)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Hora Apertura</label>
+                            <input type="time" id="campo-apertura" class="form-control" disabled>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Hora Cierre (> Apertura)</label>
+                            <input type="time" id="campo-cierre" class="form-control" disabled>
+                        </div>
+
+                        <!-- Categorías Obligatorias (Participación total) -->
+                        <div class="col-12">
+                            <label class="form-label d-block text-primary">Categorías (Seleccione al menos 1 - Participación Total)</label>
+                            <div id="contenedor-categorias" class="border rounded p-2" style="max-height: 140px; overflow-y: auto;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/hitos.js"></script>
+</body>
+</html>
+</file>
+
+<file path="index.html">
+
+</file>
+
+<file path="paradas.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Paradas de Transporte</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Paradas de Transporte</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="parada_transporte" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="parada_transporte" data-accion="INSERT">
+                        + Nueva Parada
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Nombre Descriptivo</th>
+                                    <th>Modalidad</th>
+                                    <th>Tarifa</th>
+                                    <th>Aforo / Frec.</th>
+                                    <th>Horario</th>
+                                    <th>Accesibilidad</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Parada -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Parada de Transporte</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="modo-edicion" value="false">
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label">Código Terminal (PK)</label>
+                            <input type="text" id="campo-codigo" class="form-control" maxlength="30" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label">Nombre Descriptivo</label>
+                            <input type="text" id="campo-nombre" class="form-control" maxlength="150" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Modalidad</label>
+                            <select id="campo-modalidad" class="form-select" required>
+                                <option value="metro">Metro</option>
+                                <option value="autobus">Autobús</option>
+                                <option value="barco">Barco</option>
+                                <option value="teleferico">Teleférico</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Nivel Accesibilidad</label>
+                            <select id="campo-accesibilidad" class="form-select" required>
+                                <option value="baja">Baja</option>
+                                <option value="media">Media</option>
+                                <option value="alta">Alta</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Estado Disponibilidad</label>
+                            <select id="campo-estado" class="form-select" required>
+                                <option value="activa">Activa</option>
+                                <option value="en_mantenimiento">En mantenimiento</option>
+                                <option value="fuera_de_servicio">Fuera de servicio</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Tarifa Básica (≥ 0)</label>
+                            <input type="number" step="0.01" min="0" id="campo-tarifa" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Capacidad Aforo (> 0)</label>
+                            <input type="number" min="1" id="campo-aforo" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Frecuencia Paso (min > 0)</label>
+                            <input type="number" min="1" id="campo-frecuencia" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Hora Apertura</label>
+                            <input type="time" id="campo-apertura" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Hora Cierre (> Apertura)</label>
+                            <input type="time" id="campo-cierre" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Latitud (-90 a 90)</label>
+                            <input type="number" step="any" min="-90" max="90" id="campo-latitud" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Longitud (-180 a 180)</label>
+                            <input type="number" step="any" min="-180" max="180" id="campo-longitud" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Elevación (m)</label>
+                            <input type="number" step="0.01" id="campo-elevacion" class="form-control" required>
+                        </div>
+
+                        <!-- Equipamientos (R20) -->
+                        <div class="col-12">
+                            <label class="form-label d-block">Equipamientos</label>
+                            <div class="row row-cols-2 row-cols-md-3 g-1">
+                                <div class="col"><div class="form-check">
+                                    <input class="form-check-input chk-equip" type="checkbox" value="techo" id="eq-1">
+                                    <label class="form-check-label" for="eq-1">Techo</label>
+                                </div></div>
+                                <div class="col"><div class="form-check">
+                                    <input class="form-check-input chk-equip" type="checkbox" value="iluminación_nocturna" id="eq-2">
+                                    <label class="form-check-label" for="eq-2">Iluminación nocturna</label>
+                                </div></div>
+                                <div class="col"><div class="form-check">
+                                    <input class="form-check-input chk-equip" type="checkbox" value="punto_venta_taquilla" id="eq-3">
+                                    <label class="form-check-label" for="eq-3">Punto venta taquilla</label>
+                                </div></div>
+                                <div class="col"><div class="form-check">
+                                    <input class="form-check-input chk-equip" type="checkbox" value="vigilancia" id="eq-4">
+                                    <label class="form-check-label" for="eq-4">Vigilancia</label>
+                                </div></div>
+                                <div class="col"><div class="form-check">
+                                    <input class="form-check-input chk-equip" type="checkbox" value="estacionamiento_transferencia" id="eq-5">
+                                    <label class="form-check-label" for="eq-5">Estac. transferencia</label>
+                                </div></div>
+                                <div class="col"><div class="form-check">
+                                    <input class="form-check-input chk-equip" type="checkbox" value="módulo_bicicletas" id="eq-6">
+                                    <label class="form-check-label" for="eq-6">Módulo bicicletas</label>
+                                </div></div>
+                            </div>
+                        </div>
+
+                        <!-- Vías Adyacentes Obligatorias (R14 / R16) -->
+                        <div class="col-12">
+                            <label class="form-label d-block text-primary">Vías Adyacentes (Seleccione al menos 1 - Regla R14)</label>
+                            <div id="contenedor-vias-adyacentes" class="border rounded p-2" style="max-height: 130px; overflow-y: auto;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/paradas.js"></script>
+</body>
+</html>
+</file>
+
+<file path="plantilla-crud.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Productos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <!-- Menú lateral inyectado por layout.js -->
+        <div id="sidebar-container"></div>
+
+        <!-- Contenido Principal -->
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 id="titulo-pagina">Gestión de Productos</h2>
+                <div class="d-flex gap-2">
+                    <!-- Botón Reporte jsreport (solo requiere SELECT) -->
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="productos" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <!-- Botón Crear (se oculta si el rol no tiene INSERT en PostgreSQL) -->
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="productos" data-accion="INSERT">
+                        + Nuevo Registro
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tabla de Datos -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Precio</th>
+                                    <th>Stock</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body">
+                                <!-- Filas renderizadas dinámicamente -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Registro</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="campo-id">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Nombre</label>
+                        <input type="text" id="campo-nombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Precio</label>
+                        <input type="number" step="0.01" id="campo-precio" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Stock</label>
+                        <input type="number" id="campo-stock" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts Bootstrap + Core + Entidad -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/productos.js"></script>
+</body>
+</html>
+</file>
+
+<file path="rutas.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Rutas Turísticas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Rutas Turísticas</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="ruta_turistica" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="ruta_turistica" data-accion="INSERT">
+                        + Nueva Ruta
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre Ruta</th>
+                                    <th>Tipo</th>
+                                    <th>Origen (Estado / Municipio)</th>
+                                    <th>Dificultad</th>
+                                    <th>Mejor Horario</th>
+                                    <th>Duración (min)</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Ruta -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Ruta Turística</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="campo-id">
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nombre de la Ruta</label>
+                            <input type="text" id="campo-nombre" class="form-control" maxlength="150" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Ruta</label>
+                            <select id="campo-tipo" class="form-select" required>
+                                <option value="fija">Fija</option>
+                                <option value="dinámica">Dinámica</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Estado de Origen</label>
+                            <input type="text" id="campo-estado" class="form-control" maxlength="100" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Municipio de Origen</label>
+                            <input type="text" id="campo-municipio" class="form-control" maxlength="100" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Nivel de Dificultad</label>
+                            <select id="campo-dificultad" class="form-select" required>
+                                <option value="fácil">Fácil</option>
+                                <option value="medio">Medio</option>
+                                <option value="difícil">Difícil</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Mejor Horario Inicio</label>
+                            <input type="time" id="campo-horario" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Duración Estimada (min)</label>
+                            <input type="number" min="1" id="campo-duracion" class="form-control" required>
+                        </div>
+                    </div>
+
+                    <!-- Bloque Detalle Inicial (Solo visible al crear - Participación total) -->
+                    <div id="bloque-detalle-inicial" class="mt-4 pt-3 border-top">
+                        <h6 class="text-primary mb-3">Primer Punto de la Ruta (Secuencia #1 - Obligatorio)</h6>
+                        <div class="row g-3">
+                            <div class="col-md-5">
+                                <label class="form-label small">ID Hito Inicial (FK)</label>
+                                <input type="number" min="1" id="det-id-hito" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-7">
+                                <label class="form-label small">Parada de Transporte Asociada (Opcional)</label>
+                                <select id="det-codigo-terminal" class="form-select form-select-sm"></select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/rutas.js"></script>
+</body>
+</html>
+</file>
+
+<file path="territorio.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Territorio</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>División Territorial (Estados, Municipios y Parroquias)</h2>
+            </div>
+
+            <!-- Pestañas -->
+            <ul class="nav nav-tabs mb-3" id="tabs-territorio" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="tab-estados" data-bs-toggle="tab" data-bs-target="#panel-estados" type="button">
+                        Estados
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-municipios" data-bs-toggle="tab" data-bs-target="#panel-municipios" type="button">
+                        Municipios
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="tab-parroquias" data-bs-toggle="tab" data-bs-target="#panel-parroquias" type="button">
+                        Parroquias
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <!-- PANEL ESTADOS -->
+                <div class="tab-pane fade show active" id="panel-estados">
+                    <div class="d-flex justify-content-end mb-3">
+                        <button class="btn btn-primary" data-tabla="estado" data-accion="INSERT" onclick="abrirModalEstado()">
+                            + Nuevo Estado
+                        </button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-body table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Nombre del Estado</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-estados"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL MUNICIPIOS -->
+                <div class="tab-pane fade" id="panel-municipios">
+                    <div class="d-flex justify-content-end mb-3">
+                        <button class="btn btn-primary" data-tabla="municipio" data-accion="INSERT" onclick="abrirModalMunicipio()">
+                            + Nuevo Municipio
+                        </button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-body table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Estado</th>
+                                        <th>Municipio</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-municipios"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PANEL PARROQUIAS -->
+                <div class="tab-pane fade" id="panel-parroquias">
+                    <div class="d-flex justify-content-end mb-3">
+                        <button class="btn btn-primary" data-tabla="parroquia" data-accion="INSERT" onclick="abrirModalParroquia()">
+                            + Nueva Parroquia
+                        </button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-body table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Estado</th>
+                                        <th>Municipio</th>
+                                        <th>Parroquia</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tabla-parroquias"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Estado -->
+    <div class="modal fade" id="modal-estado" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-estado" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nuevo Estado</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label">Nombre del Estado</label>
+                    <input type="text" id="est-nombre" class="form-control" maxlength="100" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Municipio -->
+    <div class="modal fade" id="modal-municipio" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-municipio" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nuevo Municipio</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Estado</label>
+                        <select id="mun-estado" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre del Municipio</label>
+                        <input type="text" id="mun-nombre" class="form-control" maxlength="100" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Parroquia -->
+    <div class="modal fade" id="modal-parroquia" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-parroquia" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nueva Parroquia</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Estado</label>
+                        <select id="par-estado" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Municipio</label>
+                        <select id="par-municipio" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Nombre de la Parroquia</label>
+                        <input type="text" id="par-nombre" class="form-control" maxlength="100" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/territorio.js"></script>
+</body>
+</html>
+</file>
+
+<file path="tramos.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Tramos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Gestión de Tramos</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="tramo" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="tramo" data-accion="INSERT">
+                        + Nuevo Tramo
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Vía</th>
+                                    <th>ID Tramo</th>
+                                    <th>Coordenadas Inicio (Lat, Lng, Elev)</th>
+                                    <th>Coordenadas Final (Lat, Lng, Elev)</th>
+                                    <th>Longitud (m)</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Tramo -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Tramo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="modo-edicion" value="false">
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Vía Perteneciente</label>
+                            <select id="campo-id-via" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Número de Tramo (ID Tramo)</label>
+                            <input type="number" min="1" id="campo-id-tramo" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Latitud Inicio (-90 a 90)</label>
+                            <input type="number" step="any" min="-90" max="90" id="campo-lat-ini" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Longitud Inicio (-180 a 180)</label>
+                            <input type="number" step="any" min="-180" max="180" id="campo-lng-ini" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Elevación Inicio (m)</label>
+                            <input type="number" step="0.01" id="campo-elev-ini" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label">Latitud Final (-90 a 90)</label>
+                            <input type="number" step="any" min="-90" max="90" id="campo-lat-fin" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Longitud Final (-180 a 180)</label>
+                            <input type="number" step="any" min="-180" max="180" id="campo-lng-fin" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Elevación Final (m)</label>
+                            <input type="number" step="0.01" id="campo-elev-fin" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Longitud en Metros</label>
+                            <input type="number" step="0.01" min="0.01" id="campo-metros" class="form-control" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/tramos.js"></script>
+</body>
+</html>
+</file>
+
+<file path="vias.html">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Vías</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Gestión de Vías</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="via" data-accion="SELECT">
+                        Exportar Reporte
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="via" data-accion="INSERT">
+                        + Nueva Vía
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre de Vía</th>
+                                    <th>Infraestructura</th>
+                                    <th>Desnivel</th>
+                                    <th>Terreno</th>
+                                    <th>Modos de Recorrido</th>
+                                    <th>Estado</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear / Editar Vía -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modal-titulo">Vía</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="campo-id">
+
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Nombre de la Vía</label>
+                            <input type="text" id="campo-nombre" class="form-control" maxlength="150" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Estado de la Vía</label>
+                            <select id="campo-estado" class="form-select" required>
+                                <option value="habilitada">Habilitada</option>
+                                <option value="cierre_parcial">Cierre parcial</option>
+                                <option value="cierre_total">Cierre total</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Infraestructura</label>
+                            <select id="campo-infraestructura" class="form-select" required>
+                                <option value="calle">Calle</option>
+                                <option value="avenida">Avenida</option>
+                                <option value="bulevare">Bulevare</option>
+                                <option value="caminería">Caminería</option>
+                                <option value="sendero">Sendero</option>
+                                <option value="puente">Puente</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Tipo de Desnivel</label>
+                            <select id="campo-desnivel" class="form-select" required>
+                                <option value="ninguno">Ninguno</option>
+                                <option value="escalinata">Escalinata</option>
+                                <option value="puente">Puente</option>
+                                <option value="rampa">Rampa</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Condición del Terreno</label>
+                            <select id="campo-terreno" class="form-select" required>
+                                <option value="plano">Plano</option>
+                                <option value="ondulado">Ondulado</option>
+                                <option value="montañoso">Montañoso</option>
+                                <option value="escarpado">Escarpado</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label d-block">Modos de Recorrido Permitidos</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input chk-modo" type="checkbox" value="a pie" id="modo-pie">
+                                <label class="form-check-label" for="modo-pie">A pie</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input chk-modo" type="checkbox" value="bicicleta" id="modo-bici">
+                                <label class="form-check-label" for="modo-bici">Bicicleta</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input chk-modo" type="checkbox" value="transporte público" id="modo-tp">
+                                <label class="form-check-label" for="modo-tp">Transporte público</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input chk-modo" type="checkbox" value="vehículo" id="modo-veh">
+                                <label class="form-check-label" for="modo-veh">Vehículo</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bloque Tramo Inicial (Solo visible al crear - Regla R15) -->
+                    <div id="bloque-tramo-inicial" class="mt-4 pt-3 border-top">
+                        <h6 class="text-primary mb-3">Tramo Inicial Obligatorio (Tramo #1 - Regla R15)</h6>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="form-label small">Latitud Inicio (-90 a 90)</label>
+                                <input type="number" step="any" min="-90" max="90" id="tramo-lat-ini" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Longitud Inicio (-180 a 180)</label>
+                                <input type="number" step="any" min="-180" max="180" id="tramo-lng-ini" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Elevación Inicio (m)</label>
+                                <input type="number" step="0.01" id="tramo-elev-ini" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Latitud Final (-90 a 90)</label>
+                                <input type="number" step="any" min="-90" max="90" id="tramo-lat-fin" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Longitud Final (-180 a 180)</label>
+                                <input type="number" step="any" min="-180" max="180" id="tramo-lng-fin" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Elevación Final (m)</label>
+                                <input type="number" step="0.01" id="tramo-elev-fin" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small">Longitud del Tramo (metros)</label>
+                                <input type="number" step="0.01" min="0.01" id="tramo-metros" class="form-control form-control-sm" required>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/vias.js"></script>
+</body>
+</html>
+</file>
+
+</files>

@@ -2,7 +2,11 @@ package com.rutasvzla.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
+@Data
+@NoArgsConstructor
 @Entity
 @Table(name = "detalle_ruta_parada")
 public class DetalleRutaParada {
@@ -12,8 +16,18 @@ public class DetalleRutaParada {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "id_ruta", insertable = false, updatable = false)
+    @MapsId("idRuta")
+    @JoinColumn(name = "id_ruta", nullable = false)
     private RutaTuristica rutaTuristica;
+
+    @Column(name = "nombre_estado", length = 100, nullable = false)
+    private String nombreEstado;
+
+    @Column(name = "nombre_municipio", length = 100, nullable = false)
+    private String nombreMunicipio;
+
+    @Column(name = "nombre_parroquia", length = 100, nullable = false)
+    private String nombreParroquia;
 
     @Column(name = "id_hito", nullable = false)
     private Integer idHito;
@@ -24,45 +38,4 @@ public class DetalleRutaParada {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "codigo_terminal", insertable = false, updatable = false)
     private ParadaTransporte paradaTransporte;
-
-    // Getters y Setters
-    public DetalleRutaParadaId getId() {
-        return id;
-    }
-
-    public void setId(DetalleRutaParadaId id) {
-        this.id = id;
-    }
-
-    public RutaTuristica getRutaTuristica() {
-        return rutaTuristica;
-    }
-
-    public void setRutaTuristica(RutaTuristica rutaTuristica) {
-        this.rutaTuristica = rutaTuristica;
-    }
-
-    public Integer getIdHito() {
-        return idHito;
-    }
-
-    public void setIdHito(Integer idHito) {
-        this.idHito = idHito;
-    }
-
-    public String getCodigoTerminal() {
-        return codigoTerminal;
-    }
-
-    public void setCodigoTerminal(String codigoTerminal) {
-        this.codigoTerminal = codigoTerminal;
-    }
-
-    public ParadaTransporte getParadaTransporte() {
-        return paradaTransporte;
-    }
-
-    public void setParadaTransporte(ParadaTransporte paradaTransporte) {
-        this.paradaTransporte = paradaTransporte;
-    }
 }
