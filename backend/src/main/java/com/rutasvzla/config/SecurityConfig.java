@@ -27,7 +27,9 @@ public class SecurityConfig {
                         "/api/guias-baquianos/**",
                         "/api/adscripciones/**",
                         "/api/recorridos/**",
-                        "/api/visitas-hito/**"
+                        "/api/visitas-hito/**",
+                        "/api/visitas-hito/**",
+                        "/api/resenas/**"
                 )
                 .cors(Customizer.withDefaults())
                 .csrf(Customizer.withDefaults())
