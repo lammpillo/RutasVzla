@@ -1070,6 +1070,489 @@ ALTER TABLE credencial_digital
 
 
 
--- Modulo D: Marco Di Mare
+-- MÓDULO D: Marco Di Mare
+-- COMERCIOS ALIADOS, INSTITUCIONES PÚBLICAS, EXPERIENCIAS PROMOCIONALES
 
 
+-- ============================================================================
+-- 1. TABLAS BASE DEL MÓDULO D
+-- ============================================================================
+
+-- 1.1 COMERCIO_ALIADO (Entidad fuerte - Usuario Jurídico)
+CREATE TABLE comercio_aliado (
+    rif                     TEXT         NOT NULL,
+    razon_social            TEXT         NOT NULL,
+    contrasenia_uj          TEXT         NOT NULL,
+    categoria_comercial     VARCHAR(80)  NOT NULL,
+    aforo_personas          INT          NOT NULL,
+    numero_permiso_sanitario VARCHAR(50) NOT NULL,
+    hora_apertura           TIME         NOT NULL,
+    hora_cierre             TIME         NOT NULL,
+    cuenta_bancaria_inst    CHAR(20)     NOT NULL,
+
+    CONSTRAINT pk_comercio_aliado PRIMARY KEY (rif, razon_social),
+    CONSTRAINT uq_comercio_rif UNIQUE (rif),
+    CONSTRAINT uq_comercio_razon_social UNIQUE (razon_social),
+    CONSTRAINT ck_comercio_rif_formato CHECK (
+        rif ~ '^[JVEGPC]-[0-9]{8}-[0-9]$'
+    ),
+    CONSTRAINT ck_comercio_categoria CHECK (
+        categoria_comercial IN (
+            'gastronomico', 'sanitario', 'alquiler_equipos',
+            'artesanal', 'hospedaje', 'otro'
+        )
+    ),
+    CONSTRAINT ck_comercio_aforo CHECK (aforo_personas > 0),
+    CONSTRAINT ck_comercio_horario CHECK (hora_apertura < hora_cierre),
+    CONSTRAINT ck_comercio_cuenta_bancaria CHECK (
+        cuenta_bancaria_inst ~ '^[0-9]{20}$'
+    )
+);
+
+-- 1.2 INSTITUCION_ENTE_PUBLICO (Entidad fuerte - Usuario Jurídico)
+CREATE TABLE institucion_ente_publico (
+    rif                     TEXT         NOT NULL,
+    denom_oficial           TEXT         NOT NULL,
+    contrasenia_uj          TEXT         NOT NULL,
+    nivel_territorial_comp  VARCHAR(30)  NOT NULL,
+    nombre_func_enlace      VARCHAR(150) NOT NULL,
+    decreto_adscrip_patrim  VARCHAR(150) NOT NULL,
+
+    CONSTRAINT pk_institucion_ente_publico PRIMARY KEY (rif, denom_oficial),
+    CONSTRAINT uq_institucion_rif UNIQUE (rif),
+    CONSTRAINT uq_institucion_denom_oficial UNIQUE (denom_oficial),
+    CONSTRAINT ck_institucion_rif_formato CHECK (
+        rif ~ '^[GJ]-[0-9]{8}-[0-9]$'
+    ),
+    CONSTRAINT ck_institucion_nivel_territorial CHECK (
+        nivel_territorial_comp IN ('nacional', 'estadal', 'municipal', 'parroquial')
+    )
+);
+
+-- 1.3 EXPERIENCIA_PROMOCIONAL (Entidad fuerte)
+CREATE TABLE experiencia_promocional (
+    titulo                  VARCHAR(150)   NOT NULL,
+    fecha_activacion        DATE           NOT NULL,
+    fecha_vencimiento       DATE           NOT NULL,
+    descripcion             TEXT           NOT NULL,
+    precio_total            DECIMAL(12, 2) NOT NULL,
+    cupo_maximo             INT            NOT NULL,
+    porcentaje_descuento    DECIMAL(5, 2)  NOT NULL,
+    codigo_promocional      VARCHAR(40)    NULL,
+    -- Comercio aliado promotor
+    rif_comercio            TEXT           NOT NULL,
+    razon_social_comercio   TEXT           NOT NULL,
+    -- Ruta turística asociada
+    id_ruta                 INT            NOT NULL,
+    -- Guía baquiano encargado
+    numero_rtn_guia         TEXT           NOT NULL,
+    codigo_licencia_guia    TEXT           NOT NULL,
+
+    CONSTRAINT pk_experiencia_promocional PRIMARY KEY (titulo, fecha_activacion),
+    CONSTRAINT uq_experiencia_codigo_promocional UNIQUE (codigo_promocional),
+    CONSTRAINT ck_experiencia_fechas CHECK (fecha_vencimiento > fecha_activacion),
+    CONSTRAINT ck_experiencia_precio CHECK (precio_total >= 0),
+    CONSTRAINT ck_experiencia_cupo CHECK (cupo_maximo >= 1),
+    CONSTRAINT ck_experiencia_descuento CHECK (
+        porcentaje_descuento >= 0 AND porcentaje_descuento <= 100
+    )
+);
+
+-- 1.4 EXPERIENCIA_PROMOCIONAL_HITO (Relación M:N entre EXPERIENCIA_PROMOCIONAL e HITO)
+CREATE TABLE experiencia_promocional_hito (
+    titulo_experiencia      VARCHAR(150) NOT NULL,
+    fecha_activacion        DATE         NOT NULL,
+    nombre_estado           VARCHAR(100) NOT NULL,
+    nombre_municipio        VARCHAR(100) NOT NULL,
+    nombre_parroquia        VARCHAR(100) NOT NULL,
+    id_hito                 INT          NOT NULL,
+
+    CONSTRAINT pk_experiencia_promocional_hito PRIMARY KEY (
+        titulo_experiencia, fecha_activacion,
+        nombre_estado, nombre_municipio, nombre_parroquia, id_hito
+    )
+);
+
+-- 1.5 REPORTE_INCIDENCIA (Entidad fuerte)
+CREATE TABLE reporte_incidencia (
+    numero_reporte          SERIAL,
+    nivel_severidad         VARCHAR(20)  NOT NULL,
+    fecha_hora_deteccion    TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fecha_estimada_solucion TIMESTAMPTZ  NOT NULL,
+    narrativa_evento        TEXT         NOT NULL,
+    estado_reporte          VARCHAR(20)  NOT NULL DEFAULT 'preliminar',
+    motivo_prorroga         TEXT         NULL,
+    fecha_hora_validacion   TIMESTAMPTZ  NULL,
+    fecha_cierre            TIMESTAMPTZ  NULL,
+
+    -- Objeto afectado (exclusivamente un TRAMO o un HITO)
+    id_via                  INT          NULL,
+    id_tramo                INT          NULL,
+    nombre_estado_hito      VARCHAR(100) NULL,
+    nombre_municipio_hito   VARCHAR(100) NULL,
+    nombre_parroquia_hito   VARCHAR(100) NULL,
+    id_hito                 INT          NULL,
+
+    -- Actor reportante (exclusivamente VISITANTE, GUIA_BAQUIANO o INSTITUCION_ENTE_PUBLICO)
+    tipo_doc_visitante      TEXT         NULL,
+    numero_doc_visitante    TEXT         NULL,
+    numero_rtn_guia         TEXT         NULL,
+    codigo_licencia_guia    TEXT         NULL,
+    rif_inst_reporta        TEXT         NULL,
+    denom_inst_reporta      TEXT         NULL,
+
+    -- Autoridad institucional que valida/confirma y cierra el reporte
+    rif_inst_valida         TEXT         NULL,
+    denom_inst_valida       TEXT         NULL,
+
+    CONSTRAINT pk_reporte_incidencia PRIMARY KEY (numero_reporte),
+    CONSTRAINT ck_incidencia_severidad CHECK (
+        nivel_severidad IN ('bajo', 'medio', 'critico')
+    ),
+    CONSTRAINT ck_incidencia_estado CHECK (
+        estado_reporte IN ('preliminar', 'activo', 'resuelto')
+    ),
+    CONSTRAINT ck_incidencia_fechas CHECK (
+        fecha_estimada_solucion > fecha_hora_deteccion
+    ),
+    CONSTRAINT ck_incidencia_cierre CHECK (
+        (estado_reporte = 'resuelto' AND fecha_cierre IS NOT NULL AND fecha_cierre >= fecha_hora_deteccion)
+        OR
+        (estado_reporte <> 'resuelto' AND fecha_cierre IS NULL)
+    ),
+    -- Arco exclusivo: afecta exactamente a un TRAMO o a un HITO
+    CONSTRAINT ck_incidencia_hito_o_tramo CHECK (
+        (
+            id_via IS NOT NULL AND id_tramo IS NOT NULL
+            AND nombre_estado_hito IS NULL AND nombre_municipio_hito IS NULL
+            AND nombre_parroquia_hito IS NULL AND id_hito IS NULL
+        )
+        OR
+        (
+            id_via IS NULL AND id_tramo IS NULL
+            AND nombre_estado_hito IS NOT NULL AND nombre_municipio_hito IS NOT NULL
+            AND nombre_parroquia_hito IS NOT NULL AND id_hito IS NOT NULL
+        )
+    ),
+    -- Arco exclusivo: reportado exactamente por un VISITANTE, un GUÍA o una INSTITUCIÓN
+    CONSTRAINT ck_incidencia_un_solo_reportante CHECK (
+        (
+            (tipo_doc_visitante IS NOT NULL AND numero_doc_visitante IS NOT NULL)::INT +
+            (numero_rtn_guia IS NOT NULL AND codigo_licencia_guia IS NOT NULL)::INT +
+            (rif_inst_reporta IS NOT NULL AND denom_inst_reporta IS NOT NULL)::INT
+        ) = 1
+        AND (tipo_doc_visitante IS NULL) = (numero_doc_visitante IS NULL)
+        AND (numero_rtn_guia IS NULL) = (codigo_licencia_guia IS NULL)
+        AND (rif_inst_reporta IS NULL) = (denom_inst_reporta IS NULL)
+    ),
+    -- Validación institucional obligatoria para estados 'activo' y 'resuelto'
+    CONSTRAINT ck_incidencia_validador_completo CHECK (
+        (rif_inst_valida IS NULL) = (denom_inst_valida IS NULL)
+    ),
+    CONSTRAINT ck_incidencia_requiere_validacion CHECK (
+        estado_reporte = 'preliminar'
+        OR (rif_inst_valida IS NOT NULL AND fecha_hora_validacion IS NOT NULL)
+    )
+);
+
+-- ============================================================================
+-- 2. ALTER TABLES — CLAVES FORÁNEAS E INTEGRACIÓN CON MÓDULOS A, B Y C
+-- ============================================================================
+
+-- 2.1 Claves foráneas de EXPERIENCIA_PROMOCIONAL
+ALTER TABLE experiencia_promocional
+    ADD CONSTRAINT fk_exp_comercio_aliado
+        FOREIGN KEY (rif_comercio, razon_social_comercio)
+        REFERENCES comercio_aliado (rif, razon_social)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_exp_ruta_turistica
+        FOREIGN KEY (id_ruta)
+        REFERENCES ruta_turistica (id_ruta)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_exp_guia_baquiano
+        FOREIGN KEY (numero_rtn_guia, codigo_licencia_guia)
+        REFERENCES guia_baquiano (numero_rtn, codigo_licencia)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT;
+
+-- 2.2 Claves foráneas de EXPERIENCIA_PROMOCIONAL_HITO
+ALTER TABLE experiencia_promocional_hito
+    ADD CONSTRAINT fk_exp_hito_experiencia
+        FOREIGN KEY (titulo_experiencia, fecha_activacion)
+        REFERENCES experiencia_promocional (titulo, fecha_activacion)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    ADD CONSTRAINT fk_exp_hito_hito
+        FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        ON UPDATE CASCADE ON DELETE RESTRICT;
+
+-- 2.3 Claves foráneas de REPORTE_INCIDENCIA
+ALTER TABLE reporte_incidencia
+    ADD CONSTRAINT fk_incidencia_tramo
+        FOREIGN KEY (id_via, id_tramo)
+        REFERENCES tramo (id_via, id_tramo)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_incidencia_hito
+        FOREIGN KEY (nombre_estado_hito, nombre_municipio_hito, nombre_parroquia_hito, id_hito)
+        REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_incidencia_visitante
+        FOREIGN KEY (tipo_doc_visitante, numero_doc_visitante)
+        REFERENCES visitante (tipo_doc, numero_doc)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_incidencia_guia
+        FOREIGN KEY (numero_rtn_guia, codigo_licencia_guia)
+        REFERENCES guia_baquiano (numero_rtn, codigo_licencia)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_incidencia_inst_reporta
+        FOREIGN KEY (rif_inst_reporta, denom_inst_reporta)
+        REFERENCES institucion_ente_publico (rif, denom_oficial)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    ADD CONSTRAINT fk_incidencia_inst_valida
+        FOREIGN KEY (rif_inst_valida, denom_inst_valida)
+        REFERENCES institucion_ente_publico (rif, denom_oficial)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT;
+
+-- 2.4 Integración pendiente del Módulo C -> Módulo D (CREDENCIAL_DIGITAL -> COMERCIO_ALIADO)
+ALTER TABLE credencial_digital
+    ADD CONSTRAINT fk_credencial_comercio_validador
+        FOREIGN KEY (rif_comercio_valida, razon_social_comercio_valida)
+        REFERENCES comercio_aliado (rif, razon_social)
+        MATCH FULL
+        ON UPDATE CASCADE ON DELETE RESTRICT;
+
+-- ============================================================================
+-- 3. TRIGGERS Y FUNCIONES PL/pgSQL DEL MÓDULO D
+-- ============================================================================
+
+-- 3.1 Trigger diferido: toda experiencia promocional debe incluir al menos un hito
+CREATE OR REPLACE FUNCTION fn_validar_experiencia_tiene_hito()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_titulo VARCHAR(150);
+    v_fecha  DATE;
+BEGIN
+    IF TG_TABLE_NAME = 'experiencia_promocional' THEN
+        v_titulo := NEW.titulo;
+        v_fecha  := NEW.fecha_activacion;
+    ELSE
+        v_titulo := OLD.titulo_experiencia;
+        v_fecha  := OLD.fecha_activacion;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM experiencia_promocional
+        WHERE titulo = v_titulo AND fecha_activacion = v_fecha
+    ) AND NOT EXISTS (
+        SELECT 1 FROM experiencia_promocional_hito
+        WHERE titulo_experiencia = v_titulo AND fecha_activacion = v_fecha
+    ) THEN
+        RAISE EXCEPTION 'La experiencia promocional "%" (%) debe incluir al menos un hito.',
+            v_titulo, v_fecha;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE CONSTRAINT TRIGGER trg_experiencia_participacion_hito_ins
+AFTER INSERT ON experiencia_promocional
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION fn_validar_experiencia_tiene_hito();
+
+CREATE CONSTRAINT TRIGGER trg_experiencia_participacion_hito_del
+AFTER DELETE ON experiencia_promocional_hito
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION fn_validar_experiencia_tiene_hito();
+
+-- 3.2 Trigger de ciclo de vida y reglas de negocio de REPORTE_INCIDENCIA
+CREATE OR REPLACE FUNCTION fn_controlar_ciclo_reporte_incidencia()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        -- Si lo reporta un visitante o guía, nace obligatoriamente en 'preliminar'
+        IF NEW.rif_inst_reporta IS NULL THEN
+            IF NEW.estado_reporte <> 'preliminar' THEN
+                RAISE EXCEPTION 'Un reporte generado por visitante o guía debe iniciar en estado preliminar.';
+            END IF;
+            NEW.rif_inst_valida := NULL;
+            NEW.denom_inst_valida := NULL;
+            NEW.fecha_hora_validacion := NULL;
+        ELSE
+            -- Si lo reporta una institución pública, puede nacer activo y autovalidado
+            IF NEW.estado_reporte = 'resuelto' THEN
+                RAISE EXCEPTION 'Un reporte no puede crearse directamente en estado resuelto.';
+            END IF;
+            IF NEW.estado_reporte = 'activo' THEN
+                NEW.rif_inst_valida := COALESCE(NEW.rif_inst_valida, NEW.rif_inst_reporta);
+                NEW.denom_inst_valida := COALESCE(NEW.denom_inst_valida, NEW.denom_inst_reporta);
+                NEW.fecha_hora_validacion := COALESCE(NEW.fecha_hora_validacion, clock_timestamp());
+            END IF;
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    -- Reglas en UPDATE
+    IF OLD.estado_reporte = 'resuelto' THEN
+        RAISE EXCEPTION 'El reporte #% ya fue cerrado formalmente y no puede modificarse.', OLD.numero_reporte;
+    END IF;
+
+    -- No permitir volver a preliminar desde activo
+    IF OLD.estado_reporte = 'activo' AND NEW.estado_reporte = 'preliminar' THEN
+        RAISE EXCEPTION 'Un reporte activo no puede retroceder a estado preliminar.';
+    END IF;
+
+    -- Transición preliminar -> activo (requiere autoridad institucional)
+    IF OLD.estado_reporte = 'preliminar' AND NEW.estado_reporte = 'activo' THEN
+        IF NEW.rif_inst_valida IS NULL OR NEW.denom_inst_valida IS NULL THEN
+            RAISE EXCEPTION 'Confirmar un reporte preliminar requiere una institución pública validadora.';
+        END IF;
+        NEW.fecha_hora_validacion := COALESCE(NEW.fecha_hora_validacion, clock_timestamp());
+    END IF;
+
+    -- Cierre formal -> resuelto (solo autoridad institucional)
+    IF NEW.estado_reporte = 'resuelto' THEN
+        IF NEW.rif_inst_valida IS NULL OR NEW.denom_inst_valida IS NULL THEN
+            RAISE EXCEPTION 'El cierre definitivo debe ser validado por una autoridad institucional.';
+        END IF;
+        NEW.fecha_hora_validacion := COALESCE(NEW.fecha_hora_validacion, clock_timestamp());
+        NEW.fecha_cierre := COALESCE(NEW.fecha_cierre, clock_timestamp());
+    END IF;
+
+    -- Prórroga de fecha estimada de solución exige justificación y autoridad
+    IF NEW.fecha_estimada_solucion > OLD.fecha_estimada_solucion THEN
+        IF NEW.motivo_prorroga IS NULL OR length(trim(NEW.motivo_prorroga)) = 0 THEN
+            RAISE EXCEPTION 'Prorrogar la fecha estimada de solución requiere un motivo de prórroga justificado.';
+        END IF;
+        IF NEW.rif_inst_valida IS NULL THEN
+            RAISE EXCEPTION 'Solo una autoridad institucional puede autorizar una prórroga.';
+        END IF;
+    END IF;
+
+    -- No permitir mantener activo si la fecha estimada venció sin prórroga
+    IF NEW.estado_reporte = 'activo'
+       AND NEW.fecha_estimada_solucion <= clock_timestamp()
+       AND (NEW.fecha_estimada_solucion = OLD.fecha_estimada_solucion) THEN
+        RAISE EXCEPTION 'El reporte #% superó su fecha estimada de solución; debe prorrogarse con justificación o cerrarse formalmente.',
+            NEW.numero_reporte;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_controlar_ciclo_reporte_incidencia
+BEFORE INSERT OR UPDATE ON reporte_incidencia
+FOR EACH ROW EXECUTE FUNCTION fn_controlar_ciclo_reporte_incidencia();
+
+-- 3.3 Funciones operativas para gestión institucional de incidencias
+CREATE OR REPLACE FUNCTION fn_validar_incidencia(
+    p_numero_reporte  INT,
+    p_rif_inst        TEXT,
+    p_denom_inst      TEXT,
+    p_nivel_severidad VARCHAR(20)
+) RETURNS VOID AS $$
+BEGIN
+    UPDATE reporte_incidencia
+    SET estado_reporte        = 'activo',
+        nivel_severidad       = p_nivel_severidad,
+        rif_inst_valida       = p_rif_inst,
+        denom_inst_valida     = p_denom_inst,
+        fecha_hora_validacion = clock_timestamp()
+    WHERE numero_reporte = p_numero_reporte
+      AND estado_reporte = 'preliminar';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El reporte #% no existe o no está en estado preliminar.', p_numero_reporte;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION fn_prorrogar_incidencia(
+    p_numero_reporte INT,
+    p_rif_inst       TEXT,
+    p_denom_inst     TEXT,
+    p_nueva_fecha    TIMESTAMPTZ,
+    p_motivo         TEXT
+) RETURNS VOID AS $$
+BEGIN
+    UPDATE reporte_incidencia
+    SET fecha_estimada_solucion = p_nueva_fecha,
+        motivo_prorroga         = p_motivo,
+        rif_inst_valida         = p_rif_inst,
+        denom_inst_valida       = p_denom_inst
+    WHERE numero_reporte = p_numero_reporte
+      AND estado_reporte = 'activo';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El reporte #% no existe o no está activo.', p_numero_reporte;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION fn_cerrar_incidencia(
+    p_numero_reporte INT,
+    p_rif_inst       TEXT,
+    p_denom_inst     TEXT
+) RETURNS VOID AS $$
+BEGIN
+    UPDATE reporte_incidencia
+    SET estado_reporte    = 'resuelto',
+        rif_inst_valida   = p_rif_inst,
+        denom_inst_valida = p_denom_inst,
+        fecha_cierre      = clock_timestamp()
+    WHERE numero_reporte = p_numero_reporte
+      AND estado_reporte IN ('preliminar', 'activo');
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'El reporte #% no existe o ya se encuentra resuelto.', p_numero_reporte;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ============================================================================
+-- 4. SEGURIDAD LÓGICA — ROLES Y PRIVILEGIOS DEL MÓDULO D
+-- ============================================================================
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_comercio_aliado') THEN
+        CREATE ROLE rol_comercio_aliado NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_institucion_publica') THEN
+        CREATE ROLE rol_institucion_publica NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_visitante') THEN
+        CREATE ROLE rol_visitante NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rol_guia_baquiano') THEN
+        CREATE ROLE rol_guia_baquiano NOLOGIN;
+    END IF;
+END $$;
+
+-- Privilegios para COMERCIO ALIADO
+GRANT SELECT, UPDATE ON comercio_aliado TO rol_comercio_aliado;
+GRANT SELECT, INSERT, UPDATE, DELETE ON experiencia_promocional, experiencia_promocional_hito TO rol_comercio_aliado;
+GRANT SELECT ON hito, ruta_turistica, guia_baquiano TO rol_comercio_aliado;
+GRANT EXECUTE ON FUNCTION fn_canjear_credencial(TEXT, TEXT, TEXT, TEXT, TEXT) TO rol_comercio_aliado;
+
+-- Privilegios para INSTITUCIÓN / ENTE PÚBLICO
+GRANT SELECT, UPDATE ON institucion_ente_publico TO rol_institucion_publica;
+GRANT SELECT, INSERT, UPDATE ON reporte_incidencia TO rol_institucion_publica;
+GRANT USAGE, SELECT ON SEQUENCE reporte_incidencia_numero_reporte_seq TO rol_institucion_publica;
+GRANT SELECT ON hito, via, tramo, ruta_turistica, parada_transporte TO rol_institucion_publica;
+GRANT EXECUTE ON FUNCTION fn_validar_incidencia(INT, TEXT, TEXT, VARCHAR) TO rol_institucion_publica;
+GRANT EXECUTE ON FUNCTION fn_prorrogar_incidencia(INT, TEXT, TEXT, TIMESTAMPTZ, TEXT) TO rol_institucion_publica;
+GRANT EXECUTE ON FUNCTION fn_cerrar_incidencia(INT, TEXT, TEXT) TO rol_institucion_publica;
+
+-- Privilegios de VISITANTE y GUÍA BAQUIANO sobre objetos del Módulo D
+GRANT SELECT ON comercio_aliado, experiencia_promocional, experiencia_promocional_hito TO rol_visitante, rol_guia_baquiano;
+GRANT SELECT, INSERT ON reporte_incidencia TO rol_visitante, rol_guia_baquiano;
+GRANT USAGE, SELECT ON SEQUENCE reporte_incidencia_numero_reporte_seq TO rol_visitante, rol_guia_baquiano;
