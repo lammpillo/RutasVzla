@@ -1,0 +1,231 @@
+const PLANTILLA_REPORTE = 'reporte-hitos';
+let modalFormulario;
+let listaHitos = [];
+let listaEstados = [];
+let listaMunicipios = [];
+let listaParroquias = [];
+let listaCategorias = [];
+
+document.addEventListener('DOMContentLoaded', async () => {
+    modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
+
+    document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
+    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+    document.getElementById('btn-reporte')?.addEventListener('click', () => {
+        api.generarReporte(PLANTILLA_REPORTE, listaHitos);
+    });
+
+    // Cascadas territoriales
+    document.getElementById('campo-estado').addEventListener('change', (e) => {
+        poblarMunicipios(e.target.value);
+    });
+    document.getElementById('campo-municipio').addEventListener('change', (e) => {
+        const est = document.getElementById('campo-estado').value;
+        poblarParroquias(est, e.target.value);
+    });
+
+    // Regla ck_hito_horario_libre_acceso
+    document.getElementById('campo-libre-acceso').addEventListener('change', (e) => {
+        toggleHorario(e.target.checked);
+    });
+
+    await cargarCatalogos();
+    await cargarTabla();
+});
+
+function toggleHorario(esLibreAcceso) {
+    const inpAp = document.getElementById('campo-apertura');
+    const inpCi = document.getElementById('campo-cierre');
+    inpAp.disabled = esLibreAcceso;
+    inpCi.disabled = esLibreAcceso;
+    inpAp.required = !esLibreAcceso;
+    inpCi.required = !esLibreAcceso;
+    if (esLibreAcceso) {
+        inpAp.value = '';
+        inpCi.value = '';
+    }
+}
+
+async function cargarCatalogos() {
+    [listaEstados, listaMunicipios, listaParroquias, listaCategorias] = await Promise.all([
+        api.get('/territorio/estados') || [],
+        api.get('/territorio/municipios') || [],
+        api.get('/territorio/parroquias') || [],
+        api.get('/categorias') || []
+    ]);
+
+    const contCat = document.getElementById('contenedor-categorias');
+    contCat.innerHTML = listaCategorias.map((c, idx) => `
+        <div class="form-check form-check-inline">
+            <input class="form-check-input chk-categoria" type="checkbox" value="${c.nombreCategoria}" id="cat-${idx}">
+            <label class="form-check-label" for="cat-${idx}">${c.nombreCategoria}</label>
+        </div>
+    `).join('');
+}
+
+function poblarEstados(estSel = null, munSel = null, parSel = null) {
+    const selEst = document.getElementById('campo-estado');
+    selEst.innerHTML = listaEstados.map(e => `<option value="${e.nombreEstado}">${e.nombreEstado}</option>`).join('');
+    if (estSel) selEst.value = estSel;
+    poblarMunicipios(selEst.value, munSel, parSel);
+}
+
+function poblarMunicipios(estado, munSel = null, parSel = null) {
+    const selMun = document.getElementById('campo-municipio');
+    const filtrados = listaMunicipios.filter(m => m.id.nombreEstado === estado);
+    selMun.innerHTML = filtrados.map(m => `<option value="${m.id.nombreMunicipio}">${m.id.nombreMunicipio}</option>`).join('');
+    if (munSel) selMun.value = munSel;
+    poblarParroquias(estado, selMun.value, parSel);
+}
+
+function poblarParroquias(estado, municipio, parSel = null) {
+    const selPar = document.getElementById('campo-parroquia');
+    const filtradas = listaParroquias.filter(p => p.id.nombreEstado === estado && p.id.nombreMunicipio === municipio);
+    selPar.innerHTML = filtradas.map(p => `<option value="${p.id.nombreParroquia}">${p.id.nombreParroquia}</option>`).join('');
+    if (parSel) selPar.value = parSel;
+}
+
+async function cargarTabla() {
+    listaHitos = await api.get('/hitos') || [];
+    const tbody = document.getElementById('tabla-body');
+
+    tbody.innerHTML = listaHitos.map(h => {
+        const cats = (h.categorias || []).map(c => `<span class="badge bg-info text-dark me-1">${c.nombreCategoria}</span>`).join('');
+        const horario = h.libreAcceso
+            ? '<span class="badge bg-success">Libre acceso</span>'
+            : `${h.horaApertura?.slice(0,5)} - ${h.horaCierre?.slice(0,5)}`;
+        const keyArgs = `'${encodeURIComponent(h.id.nombreEstado)}', '${encodeURIComponent(h.id.nombreMunicipio)}', '${encodeURIComponent(h.id.nombreParroquia)}', ${h.id.idHito}`;
+
+        return `
+        <tr>
+            <td><small>${h.id.nombreEstado} / ${h.id.nombreMunicipio} / <strong>${h.id.nombreParroquia}</strong></small></td>
+            <td>${h.id.idHito}</td>
+            <td class="fw-semibold">${h.nombreHito}</td>
+            <td><small>${h.latitudHito}, ${h.longitudHito} (${h.elevacion}m)</small></td>
+            <td>${horario}</td>
+            <td>${cats}</td>
+            <td><span class="badge bg-secondary">${h.estadoOperativo}</span></td>
+            <td class="text-end text-nowrap">
+                <button class="btn btn-sm btn-outline-primary me-1" data-tabla="hito" data-accion="UPDATE"
+                    onclick="abrirModalEditar(${keyArgs})">
+                    Editar
+                </button>
+                <button class="btn btn-sm btn-outline-danger" data-tabla="hito" data-accion="DELETE"
+                    onclick="eliminarRegistro(${keyArgs})">
+                    Eliminar
+                </button>
+            </td>
+        </tr>`;
+    }).join('');
+
+    if (window.auth) auth.aplicarPermisosDOM(tbody);
+}
+
+function abrirModalCrear() {
+    document.getElementById('modo-edicion').value = 'false';
+    document.getElementById('modal-titulo').textContent = 'Nuevo Hito Turístico';
+    document.getElementById('form-entidad').reset();
+
+    ['campo-estado', 'campo-municipio', 'campo-parroquia'].forEach(id => document.getElementById(id).disabled = false);
+    document.getElementById('campo-id-hito').readOnly = false;
+    document.getElementById('campo-libre-acceso').checked = true;
+    toggleHorario(true);
+
+    document.querySelectorAll('.chk-categoria').forEach(chk => chk.checked = false);
+    poblarEstados();
+    modalFormulario.show();
+}
+
+function abrirModalEditar(estEnc, munEnc, parEnc, idHito) {
+    const est = decodeURIComponent(estEnc);
+    const mun = decodeURIComponent(munEnc);
+    const par = decodeURIComponent(parEnc);
+    const hito = listaHitos.find(h =>
+        h.id.nombreEstado === est && h.id.nombreMunicipio === mun && h.id.nombreParroquia === par && h.id.idHito === idHito
+    );
+    if (!hito) return;
+
+    document.getElementById('modo-edicion').value = 'true';
+    document.getElementById('modal-titulo').textContent = 'Editar Hito Turístico';
+
+    poblarEstados(est, mun, par);
+    ['campo-estado', 'campo-municipio', 'campo-parroquia'].forEach(id => document.getElementById(id).disabled = true);
+
+    document.getElementById('campo-id-hito').value = hito.id.idHito;
+    document.getElementById('campo-id-hito').readOnly = true;
+    document.getElementById('campo-nombre').value = hito.nombreHito;
+    document.getElementById('campo-operativo').value = hito.estadoOperativo;
+    document.getElementById('campo-latitud').value = hito.latitudHito;
+    document.getElementById('campo-longitud').value = hito.longitudHito;
+    document.getElementById('campo-elevacion').value = hito.elevacion;
+
+    document.getElementById('campo-libre-acceso').checked = hito.libreAcceso;
+    toggleHorario(hito.libreAcceso);
+    if (!hito.libreAcceso) {
+        document.getElementById('campo-apertura').value = hito.horaApertura?.slice(0, 5) || '';
+        document.getElementById('campo-cierre').value = hito.horaCierre?.slice(0, 5) || '';
+    }
+
+    const catAsignadas = new Set((hito.categorias || []).map(c => c.nombreCategoria));
+    document.querySelectorAll('.chk-categoria').forEach(chk => {
+        chk.checked = catAsignadas.has(chk.value);
+    });
+
+    modalFormulario.show();
+}
+
+async function guardarRegistro(e) {
+    e.preventDefault();
+
+    const categoriasSeleccionadas = Array.from(document.querySelectorAll('.chk-categoria:checked'))
+        .map(chk => ({ nombreCategoria: chk.value }));
+
+    if (categoriasSeleccionadas.length === 0) {
+        alert('Debe seleccionar al menos una categoría para el hito (Regla de participación total).');
+        return;
+    }
+
+    const esEdicion = document.getElementById('modo-edicion').value === 'true';
+    const est = document.getElementById('campo-estado').value;
+    const mun = document.getElementById('campo-municipio').value;
+    const par = document.getElementById('campo-parroquia').value;
+    const idHito = parseInt(document.getElementById('campo-id-hito').value, 10);
+    const libreAcceso = document.getElementById('campo-libre-acceso').checked;
+
+    const payload = {
+        id: {
+            nombreEstado: est,
+            nombreMunicipio: mun,
+            nombreParroquia: par,
+            idHito: idHito
+        },
+        nombreHito: document.getElementById('campo-nombre').value.trim(),
+        latitudHito: parseFloat(document.getElementById('campo-latitud').value),
+        longitudHito: parseFloat(document.getElementById('campo-longitud').value),
+        elevacion: parseFloat(document.getElementById('campo-elevacion').value),
+        libreAcceso: libreAcceso,
+        horaApertura: libreAcceso ? null : document.getElementById('campo-apertura').value + ':00',
+        horaCierre: libreAcceso ? null : document.getElementById('campo-cierre').value + ':00',
+        estadoOperativo: document.getElementById('campo-operativo').value,
+        categorias: categoriasSeleccionadas
+    };
+
+    let res;
+    if (esEdicion) {
+        const url = `/hitos/${encodeURIComponent(est)}/${encodeURIComponent(mun)}/${encodeURIComponent(par)}/${idHito}`;
+        res = await api.put(url, payload);
+    } else {
+        res = await api.post('/hitos', payload);
+    }
+
+    if (res) {
+        modalFormulario.hide();
+        await cargarTabla();
+    }
+}
+
+async function eliminarRegistro(estEnc, munEnc, parEnc, idHito) {
+    if (!confirm('¿Eliminar este hito turístico?')) return;
+    const res = await api.delete(`/hitos/${estEnc}/${munEnc}/${parEnc}/${idHito}`);
+    if (res !== null) await cargarTabla();
+}

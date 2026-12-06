@@ -1,6 +1,208 @@
 -- Modulo A: Darwin Marcano
 
+-- 1. ESTADO (Entidad fuerte)
+CREATE TABLE estado (
+    nombre_estado VARCHAR(100) NOT NULL,
 
+    CONSTRAINT pk_estado PRIMARY KEY (nombre_estado)
+);
+
+-- 2. MUNICIPIO (Entidad débil de ESTADO - Relación identificadora EN)
+CREATE TABLE municipio (
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+
+    CONSTRAINT pk_municipio PRIMARY KEY (nombre_estado, nombre_municipio),
+    CONSTRAINT fk_municipio_estado FOREIGN KEY (nombre_estado)
+        REFERENCES estado (nombre_estado)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- 3. PARROQUIA (Entidad débil de MUNICIPIO - Relación identificadora CONTIENE)
+CREATE TABLE parroquia (
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+    nombre_parroquia VARCHAR(100) NOT NULL,
+
+    CONSTRAINT pk_parroquia PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia),
+    CONSTRAINT fk_parroquia_municipio FOREIGN KEY (nombre_estado, nombre_municipio)
+        REFERENCES municipio (nombre_estado, nombre_municipio)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- 4. CATEGORÍA (Entidad fuerte)
+CREATE TABLE categoria (
+    nombre_categoria VARCHAR(80) NOT NULL,
+    descripcion TEXT NOT NULL,
+
+    CONSTRAINT pk_categoria PRIMARY KEY (nombre_categoria)
+);
+
+-- 5. HITO (Entidad débil de PARROQUIA - Relación identificadora UBICADO_EN)
+CREATE TABLE hito (
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+    nombre_parroquia VARCHAR(100) NOT NULL,
+    id_hito INT NOT NULL,
+    nombre_hito VARCHAR(150) NOT NULL,
+    latitud_hito DECIMAL(9, 6) NOT NULL,
+    longitud_hito DECIMAL(9, 6) NOT NULL,
+    elevacion DECIMAL(8, 2) NOT NULL,
+    libre_acceso BOOLEAN NOT NULL DEFAULT TRUE,
+    hora_apertura TIME NULL,
+    hora_cierre TIME NULL,
+    estado_operativo VARCHAR(30) NOT NULL DEFAULT 'operativo',
+
+    CONSTRAINT pk_hito PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, id_hito),
+    CONSTRAINT fk_hito_parroquia FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia)
+        REFERENCES parroquia (nombre_estado, nombre_municipio, nombre_parroquia)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    -- Restricción de nombre único por parroquia
+    CONSTRAINT uq_hito_nombre_parroquia UNIQUE (
+        nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito
+    ),
+    CONSTRAINT ck_hito_id_positivo CHECK (id_hito > 0),
+    -- Coordenadas válidas
+    CONSTRAINT ck_hito_coordenadas CHECK (
+        latitud_hito BETWEEN -90 AND 90 AND
+        longitud_hito BETWEEN -180 AND 180
+    ),
+    -- Regla de horario según libre_acceso
+    CONSTRAINT ck_hito_horario_libre_acceso CHECK (
+        (libre_acceso = TRUE AND hora_apertura IS NULL AND hora_cierre IS NULL)
+        OR
+        (libre_acceso = FALSE AND hora_apertura IS NOT NULL AND hora_cierre IS NOT NULL AND hora_apertura < hora_cierre)
+    ),
+    CONSTRAINT ck_hito_estado_operativo CHECK (
+        estado_operativo IN ('operativo', 'en_restauracion', 'cerrado_temporalmente', 'inactivo')
+    )
+);
+
+-- 6. CLASIFICADO_EN (Relación muchos a muchos obligatoria entre HITO y CATEGORÍA)
+CREATE TABLE clasificado_en (
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+    nombre_parroquia VARCHAR(100) NOT NULL,
+    id_hito INT NOT NULL,
+    nombre_categoria VARCHAR(80) NOT NULL,
+
+    CONSTRAINT pk_clasificado_en PRIMARY KEY (
+        nombre_estado, nombre_municipio, nombre_parroquia, id_hito, nombre_categoria
+    ),
+    CONSTRAINT fk_clasificado_hito FOREIGN KEY (
+        nombre_estado, nombre_municipio, nombre_parroquia, id_hito
+    )
+        REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT fk_clasificado_categoria FOREIGN KEY (nombre_categoria)
+        REFERENCES categoria (nombre_categoria)
+        ON UPDATE CASCADE ON DELETE RESTRICT
+);
+
+-- 7. ACTIVIDAD_CULTURAL (Entidad fuerte con FK obligatoria hacia HITO - Relación PROGRAMA 1:N)
+CREATE TABLE actividad_cultural (
+    id_actividad SERIAL,
+    nombre VARCHAR(150) NOT NULL,
+    descripcion TEXT NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NOT NULL,
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+    nombre_parroquia VARCHAR(100) NOT NULL,
+    id_hito INT NOT NULL,
+
+    CONSTRAINT pk_actividad_cultural PRIMARY KEY (id_actividad),
+    CONSTRAINT fk_actividad_hito FOREIGN KEY (
+        nombre_estado, nombre_municipio, nombre_parroquia, id_hito
+    )
+        REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT ck_actividad_fechas CHECK (fecha_inicio <= fecha_fin)
+);
+
+-- 8. PUNTO_ANCLAJE (Entidad débil de HITO para Visor AR - HU-VA-001)
+CREATE TABLE punto_anclaje (
+    nombre_estado VARCHAR(100) NOT NULL,
+    nombre_municipio VARCHAR(100) NOT NULL,
+    nombre_parroquia VARCHAR(100) NOT NULL,
+    id_hito INT NOT NULL,
+    id_anclaje INT NOT NULL,
+    latitud_anclaje DECIMAL(9, 6) NOT NULL,
+    longitud_anclaje DECIMAL(9, 6) NOT NULL,
+    altitud_suelo DECIMAL(8, 2) NOT NULL,
+    azimut DECIMAL(5, 2) NOT NULL,
+    inclinacion DECIMAL(5, 2) NOT NULL,
+    radio_efectividad DECIMAL(8, 2) NOT NULL,
+    rotacion DECIMAL(5, 2) NOT NULL,
+    escala_visualizacion DECIMAL(6, 3) NOT NULL DEFAULT 1.000,
+
+    CONSTRAINT pk_punto_anclaje PRIMARY KEY (
+        nombre_estado, nombre_municipio, nombre_parroquia, id_hito, id_anclaje
+    ),
+    CONSTRAINT fk_anclaje_hito FOREIGN KEY (
+        nombre_estado, nombre_municipio, nombre_parroquia, id_hito
+    )
+        REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT ck_anclaje_id_positivo CHECK (id_anclaje > 0),
+    CONSTRAINT ck_anclaje_coordenadas CHECK (
+        latitud_anclaje BETWEEN -90 AND 90 AND
+        longitud_anclaje BETWEEN -180 AND 180
+    ),
+    CONSTRAINT ck_anclaje_orientacion CHECK (
+        azimut >= 0 AND azimut < 360 AND
+        inclinacion BETWEEN -90 AND 90 AND
+        rotacion >= 0 AND rotacion < 360
+    ),
+    CONSTRAINT ck_anclaje_metricas CHECK (
+        radio_efectividad > 0 AND
+        escala_visualizacion > 0
+    )
+);
+
+-- TRIGGER DIFERIDO PARA GARANTIZAR PARTICIPACION TOTAL
+CREATE OR REPLACE FUNCTION fn_validar_hito_tiene_categoria() RETURNS TRIGGER AS $$
+DECLARE
+    v_est VARCHAR(100);
+    v_mun VARCHAR(100);
+    v_par VARCHAR(100);
+    v_hito INT;
+BEGIN
+    v_est := COALESCE(NEW.nombre_estado, OLD.nombre_estado);
+    v_mun := COALESCE(NEW.nombre_municipio, OLD.nombre_municipio);
+    v_par := COALESCE(NEW.nombre_parroquia, OLD.nombre_parroquia);
+    v_hito := COALESCE(NEW.id_hito, OLD.id_hito);
+
+    IF EXISTS (
+        SELECT 1 FROM hito
+        WHERE nombre_estado = v_est
+          AND nombre_municipio = v_mun
+          AND nombre_parroquia = v_par
+          AND id_hito = v_hito
+    ) AND NOT EXISTS (
+        SELECT 1 FROM clasificado_en
+        WHERE nombre_estado = v_est
+          AND nombre_municipio = v_mun
+          AND nombre_parroquia = v_par
+          AND id_hito = v_hito
+    ) THEN
+        RAISE EXCEPTION 'El hito % (%, %, %) debe tener al menos una categoría asignada en CLASIFICADO_EN.',
+            v_hito, v_par, v_mun, v_est;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE CONSTRAINT TRIGGER trg_hito_participacion_categoria_ins
+AFTER INSERT ON hito
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION fn_validar_hito_tiene_categoria();
+
+CREATE CONSTRAINT TRIGGER trg_hito_participacion_categoria_del
+AFTER DELETE ON clasificado_en
+DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION fn_validar_hito_tiene_categoria();
 
 --Modulo B: Luis Morales
 
@@ -310,34 +512,52 @@ AFTER INSERT ON ruta_turistica
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION fn_validar_ruta_tiene_detalle();
 
--- ============================================================================
--- CLAVES FORÁNEAS EXTERNAS (Ejecutar cuando existan MUNICIPIO e HITO)
--- ============================================================================
-/*
+-- INTEGRACIÓN MÓDULO B -> MÓDULO A (Claves Foráneas)
+
+-- 1. Enlace RUTA_TURISTICA -> MUNICIPIO
 ALTER TABLE ruta_turistica
     ADD CONSTRAINT fk_ruta_municipio_origen
     FOREIGN KEY (nombre_estado_origen, nombre_municipio_origen)
     REFERENCES municipio (nombre_estado, nombre_municipio)
     ON UPDATE CASCADE ON DELETE RESTRICT;
 
+-- 2. Enlace DETALLE_RUTA_PARADA -> HITO
 ALTER TABLE detalle_ruta_parada
+    ADD COLUMN nombre_estado VARCHAR(100) NOT NULL,
+    ADD COLUMN nombre_municipio VARCHAR(100) NOT NULL,
+    ADD COLUMN nombre_parroquia VARCHAR(100) NOT NULL,
     ADD CONSTRAINT fk_detalle_hito
-    FOREIGN KEY (id_hito)
-    REFERENCES hito (id_hito)
-    ON UPDATE CASCADE ON DELETE RESTRICT;
+        FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        ON UPDATE CASCADE ON DELETE RESTRICT;
 
+-- 3. Enlace CERCANA_A -> HITO
 ALTER TABLE cercana_a
+    DROP CONSTRAINT pk_cercana_a,
+    ADD COLUMN nombre_estado VARCHAR(100) NOT NULL,
+    ADD COLUMN nombre_municipio VARCHAR(100) NOT NULL,
+    ADD COLUMN nombre_parroquia VARCHAR(100) NOT NULL,
+    ADD CONSTRAINT pk_cercana_a PRIMARY KEY (
+        nombre_estado, nombre_municipio, nombre_parroquia, id_hito, codigo_terminal
+    ),
     ADD CONSTRAINT fk_cercana_hito
-    FOREIGN KEY (id_hito)
-    REFERENCES hito (id_hito)
-    ON UPDATE CASCADE ON DELETE CASCADE;
+        FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        ON UPDATE CASCADE ON DELETE CASCADE;
 
+-- 4. Enlace ACCEDE_POR -> HITO
 ALTER TABLE accede_por
+    DROP CONSTRAINT pk_accede_por,
+    ADD COLUMN nombre_estado VARCHAR(100) NOT NULL,
+    ADD COLUMN nombre_municipio VARCHAR(100) NOT NULL,
+    ADD COLUMN nombre_parroquia VARCHAR(100) NOT NULL,
+    ADD CONSTRAINT pk_accede_por PRIMARY KEY (
+        nombre_estado, nombre_municipio, nombre_parroquia, id_hito, id_via, id_tramo
+    ),
     ADD CONSTRAINT fk_accede_hito
-    FOREIGN KEY (id_hito)
-    REFERENCES hito (id_hito)
-    ON UPDATE CASCADE ON DELETE CASCADE;
-*/
+        FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, id_hito)
+        ON UPDATE CASCADE ON DELETE CASCADE;
 
 
 
