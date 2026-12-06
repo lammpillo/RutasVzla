@@ -10,12 +10,32 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.core.annotation.Order;
 
 import java.util.List;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    @Bean
+    @Order(1)
+    public SecurityFilterChain seguridadModuloC(HttpSecurity http) throws Exception {
+        http
+                .securityMatcher(
+                        "/api/visitantes/**",
+                        "/api/guias-baquianos/**",
+                        "/api/adscripciones/**",
+                        "/api/recorridos/**",
+                        "/api/visitas-hito/**"
+                )
+                .cors(Customizer.withDefaults())
+                .csrf(Customizer.withDefaults())
+                .httpBasic(Customizer.withDefaults())
+                .authorizeHttpRequests(auth -> auth.anyRequest().hasRole("ADMIN"));
+
+        return http.build();
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
