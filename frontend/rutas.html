@@ -35,7 +35,7 @@
                                     <th>Origen (Estado / Municipio)</th>
                                     <th>Dificultad</th>
                                     <th>Mejor Horario</th>
-                                    <th>Duración (min)</th>
+                                    <th>Duración</th>
                                     <th class="text-end">Acciones</th>
                                 </tr>
                             </thead>
@@ -67,25 +67,25 @@
                             <label class="form-label">Tipo de Ruta</label>
                             <select id="campo-tipo" class="form-select" required>
                                 <option value="fija">Fija</option>
-                                <option value="dinámica">Dinámica</option>
+                                <option value="dinamica">Dinámica</option>
                             </select>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label">Estado de Origen</label>
-                            <input type="text" id="campo-estado" class="form-control" maxlength="100" required>
+                            <select id="campo-estado" class="form-select" required></select>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Municipio de Origen</label>
-                            <input type="text" id="campo-municipio" class="form-control" maxlength="100" required>
+                            <select id="campo-municipio" class="form-select" required></select>
                         </div>
 
                         <div class="col-md-4">
                             <label class="form-label">Nivel de Dificultad</label>
                             <select id="campo-dificultad" class="form-select" required>
-                                <option value="fácil">Fácil</option>
+                                <option value="facil">Fácil</option>
                                 <option value="medio">Medio</option>
-                                <option value="difícil">Difícil</option>
+                                <option value="dificil">Difícil</option>
                             </select>
                         </div>
                         <div class="col-md-4">
@@ -102,12 +102,12 @@
                     <div id="bloque-detalle-inicial" class="mt-4 pt-3 border-top">
                         <h6 class="text-primary mb-3">Primer Punto de la Ruta (Secuencia #1 - Obligatorio)</h6>
                         <div class="row g-3">
-                            <div class="col-md-5">
-                                <label class="form-label small">ID Hito Inicial (FK)</label>
-                                <input type="number" min="1" id="det-id-hito" class="form-control form-control-sm" required>
-                            </div>
                             <div class="col-md-7">
-                                <label class="form-label small">Parada de Transporte Asociada (Opcional)</label>
+                                <label class="form-label small">Hito Inicial</label>
+                                <select id="det-hito" class="form-select form-select-sm" required></select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small">Parada de Transporte (Opcional)</label>
                                 <select id="det-codigo-terminal" class="form-select form-select-sm"></select>
                             </div>
                         </div>

@@ -81,6 +81,44 @@ COMMIT;
 --Modulo B: Luis Morales
 
 
+-- Ejecutar DESPUÉS de eliminar los datos del Módulo C (adscrito, recorrido)
+-- y ANTES de eliminar los datos del Módulo A (hito, municipio).
+
+BEGIN;
+
+-- 1. Tablas puente que conectan con HITO, TRAMO y PARADA_TRANSPORTE
+DELETE FROM accede_por;
+DELETE FROM cercana_a;
+
+-- 2. Entidad débil de RUTA_TURÍSTICA (también referencia a HITO y PARADA_TRANSPORTE)
+DELETE FROM detalle_ruta_parada;
+
+-- 3. Entidad fuerte RUTA_TURÍSTICA (referencia a MUNICIPIO)
+DELETE FROM ruta_turistica;
+
+-- 4. Relaciones y atributos multivaluados de PARADA_TRANSPORTE
+-- (adyacente debe borrarse antes que via por ON DELETE RESTRICT;
+--  el trigger diferido R14 se valida al COMMIT cuando parada_transporte ya está vacía)
+DELETE FROM adyacente;
+DELETE FROM parada_equipamiento;
+
+-- 5. Entidad fuerte PARADA_TRANSPORTE
+DELETE FROM parada_transporte;
+
+-- 6. Relaciones y entidades débiles de la red vial (TRAMO y VÍA)
+DELETE FROM conecta;
+DELETE FROM tramo;
+DELETE FROM via_modo_recorrido;
+
+-- 7. Entidad fuerte VÍA
+DELETE FROM via;
+
+-- 8. Reiniciar secuencias SERIAL a 1 para futuras pruebas de INSERT
+SELECT setval(pg_get_serial_sequence('via', 'id_via'), 1, false);
+SELECT setval(pg_get_serial_sequence('ruta_turistica', 'id_ruta'), 1, false);
+
+COMMIT;
+
 -- Modulo A: Darwin Marcano
 DELETE FROM punto_anclaje;
 DELETE FROM actividad_cultural;

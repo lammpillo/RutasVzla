@@ -31,7 +31,7 @@
                                 <tr>
                                     <th>Ruta Turística</th>
                                     <th>Secuencia</th>
-                                    <th>ID Hito</th>
+                                    <th>Hito (Ubicación)</th>
                                     <th>Parada de Transporte</th>
                                     <th class="text-end">Acciones</th>
                                 </tr>
@@ -64,8 +64,8 @@
                         <input type="number" min="1" id="campo-secuencia" class="form-control" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">ID Hito (FK)</label>
-                        <input type="number" min="1" id="campo-id-hito" class="form-control" required>
+                        <label class="form-label">Hito Turístico</label>
+                        <select id="campo-hito" class="form-select" required></select>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Parada de Transporte (Opcional)</label>

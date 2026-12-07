@@ -105,10 +105,177 @@ INSERT INTO punto_anclaje (
 );
 
 
---Modulo B: Luis Morales
+-- Modulo B: Luis Morales
 
+-- ============================================================================
+-- 1, 2, 3 y 4. RED VIAL: VÍAS + MODOS + TRAMOS INICIALES + CONEXIONES
+-- (Transacción atómica para cumplir R15: toda vía tiene al menos 1 tramo)
+-- ============================================================================
+BEGIN;
 
+INSERT INTO via (
+    id_via, nombre_via, tipo_infraestructura, tipo_desnivel,
+    condicion_terreno, estado_via
+) VALUES
+(1, 'Avenida Universidad', 'avenida', 'ninguno', 'plano', 'habilitada'),
+(2, 'Bulevar Panteón', 'bulevare', 'ninguno', 'plano', 'habilitada'),
+(3, 'Avenida Francisco de Miranda', 'avenida', 'puente', 'plano', 'habilitada'),
+(4, 'Paseo de la Feria', 'caminería', 'rampa', 'ondulado', 'habilitada');
 
+INSERT INTO via_modo_recorrido (id_via, modo_recorrido) VALUES
+(1, 'a pie'),
+(1, 'transporte público'),
+(1, 'vehículo'),
+(2, 'a pie'),
+(2, 'bicicleta'),
+(3, 'a pie'),
+(3, 'bicicleta'),
+(3, 'transporte público'),
+(3, 'vehículo'),
+(4, 'a pie');
+
+INSERT INTO tramo (
+    id_via, id_tramo, latitud_inicio, longitud_inicio, elevacion_inicio,
+    latitud_final, longitud_final, elevacion_final, longitud_metros
+) VALUES
+(1, 1, 10.505500, -66.915200, 918.00, 10.506093, -66.914602, 920.00, 120.50),
+(1, 2, 10.506093, -66.914602, 920.00, 10.506500, -66.913500, 923.00, 145.00),
+(2, 1, 10.506093, -66.914602, 920.00, 10.507800, -66.914400, 932.00, 210.00),
+(3, 1, 10.495500, -66.850100, 882.00, 10.496045, -66.848820, 885.00, 180.00),
+(4, 1, 8.597100, -71.145200, 1625.00, 8.597812, -71.144510, 1630.00, 160.00);
+
+INSERT INTO conecta (
+    id_via_origen, id_tramo_origen, id_via_destino, id_tramo_destino
+) VALUES
+(1, 1, 1, 2),
+(1, 1, 2, 1);
+
+COMMIT;
+
+-- ============================================================================
+-- 5, 6 y 7. PARADAS DE TRANSPORTE + EQUIPAMIENTO + VÍAS ADYACENTES
+-- (Transacción atómica para cumplir R14 y R16)
+-- ============================================================================
+BEGIN;
+
+INSERT INTO parada_transporte (
+    codigo_terminal, nombre_descriptivo, modalidad_transporte,
+    tarifa_basica, capacidad_aforo, frecuencia_paso_min,
+    hora_apertura, hora_cierre, latitud_parada, longitud_parada,
+    elevacion_parada, nivel_accesibilidad, estado_disponibilidad
+) VALUES
+(
+    'TERM-CCS-01', 'Estación Metro Capitolio', 'metro',
+    10.00, 400, 5,
+    '05:30:00', '23:00:00', 10.505600, -66.915800,
+    917.00, 'alta', 'activa'
+),
+(
+    'TERM-CCS-02', 'Parada Autobús Plaza Bolívar', 'autobus',
+    15.00, 60, 10,
+    '06:00:00', '21:00:00', 10.506200, -66.914100,
+    921.00, 'media', 'activa'
+),
+(
+    'TERM-CHA-01', 'Estación Metro Altamira', 'metro',
+    10.00, 500, 4,
+    '05:30:00', '23:00:00', 10.495800, -66.849000,
+    884.00, 'alta', 'activa'
+),
+(
+    'TERM-MER-01', 'Estación Teleférico Barinitas', 'teleferico',
+    50.00, 120, 15,
+    '08:00:00', '18:00:00', 8.595200, -71.141800,
+    1577.00, 'alta', 'activa'
+);
+
+INSERT INTO parada_equipamiento (codigo_terminal, equipamiento) VALUES
+('TERM-CCS-01', 'techo'),
+('TERM-CCS-01', 'iluminación_nocturna'),
+('TERM-CCS-01', 'punto_venta_taquilla'),
+('TERM-CCS-01', 'vigilancia'),
+('TERM-CCS-02', 'techo'),
+('TERM-CCS-02', 'iluminación_nocturna'),
+('TERM-CHA-01', 'techo'),
+('TERM-CHA-01', 'iluminación_nocturna'),
+('TERM-CHA-01', 'punto_venta_taquilla'),
+('TERM-CHA-01', 'vigilancia'),
+('TERM-CHA-01', 'módulo_bicicletas'),
+('TERM-MER-01', 'techo'),
+('TERM-MER-01', 'punto_venta_taquilla'),
+('TERM-MER-01', 'vigilancia'),
+('TERM-MER-01', 'estacionamiento_transferencia');
+
+INSERT INTO adyacente (codigo_terminal, id_via) VALUES
+('TERM-CCS-01', 1),
+('TERM-CCS-02', 1),
+('TERM-CCS-02', 2),
+('TERM-CHA-01', 3),
+('TERM-MER-01', 4);
+
+COMMIT;
+
+-- ============================================================================
+-- 8 y 9. RUTAS TURÍSTICAS + DETALLE RUTA PARADA
+-- (Transacción atómica para cumplir participación total de ruta_turistica)
+-- ============================================================================
+BEGIN;
+
+INSERT INTO ruta_turistica (
+    id_ruta, nombre_ruta, tipo_ruta,
+    nombre_estado_origen, nombre_municipio_origen,
+    nivel_dificultad, mejor_horario_inicio, duracion_estimada
+) VALUES
+(
+    1, 'Circuito Histórico Casco Central de Caracas', 'fija',
+    'Distrito Capital', 'Libertador',
+    'fácil', '09:00:00', 120
+),
+(
+    2, 'Paseo Urbano Plaza Altamira', 'fija',
+    'Miranda', 'Chacao',
+    'fácil', '10:00:00', 90
+),
+(
+    3, 'Ruta Patrimonial Centro de Mérida', 'dinámica',
+    'Mérida', 'Libertador',
+    'medio', '08:30:00', 150
+);
+
+INSERT INTO detalle_ruta_parada (
+    id_ruta, numero_secuencia,
+    nombre_estado, nombre_municipio, nombre_parroquia, id_hito,
+    codigo_terminal
+) VALUES
+(1, 1, 'Distrito Capital', 'Libertador', 'Catedral', 1, 'TERM-CCS-01'),
+(1, 2, 'Distrito Capital', 'Libertador', 'Catedral', 2, 'TERM-CCS-02'),
+(2, 1, 'Miranda', 'Chacao', 'Chacao', 1, 'TERM-CHA-01'),
+(3, 1, 'Mérida', 'Libertador', 'El Sagrario', 1, 'TERM-MER-01');
+
+COMMIT;
+
+-- ============================================================================
+-- 10 y 11. RELACIONES DE PROXIMIDAD Y ACCESO CON HITOS
+-- ============================================================================
+INSERT INTO cercana_a (
+    nombre_estado, nombre_municipio, nombre_parroquia, id_hito, codigo_terminal
+) VALUES
+('Distrito Capital', 'Libertador', 'Catedral', 1, 'TERM-CCS-01'),
+('Distrito Capital', 'Libertador', 'Catedral', 2, 'TERM-CCS-02'),
+('Miranda', 'Chacao', 'Chacao', 1, 'TERM-CHA-01'),
+('Mérida', 'Libertador', 'El Sagrario', 1, 'TERM-MER-01');
+
+INSERT INTO accede_por (
+    nombre_estado, nombre_municipio, nombre_parroquia, id_hito, id_via, id_tramo
+) VALUES
+('Distrito Capital', 'Libertador', 'Catedral', 1, 1, 1),
+('Distrito Capital', 'Libertador', 'Catedral', 2, 1, 2),
+('Miranda', 'Chacao', 'Chacao', 1, 3, 1),
+('Mérida', 'Libertador', 'El Sagrario', 1, 4, 1);
+
+-- Sincronizar secuencias SERIAL para evitar conflictos al insertar desde Spring Boot
+SELECT setval(pg_get_serial_sequence('via', 'id_via'), (SELECT MAX(id_via) FROM via));
+SELECT setval(pg_get_serial_sequence('ruta_turistica', 'id_ruta'), (SELECT MAX(id_ruta) FROM ruta_turistica));
 
 
 
