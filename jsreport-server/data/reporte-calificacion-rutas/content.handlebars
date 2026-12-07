@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: letter; margin: 16mm 14mm; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; font-size: 11px; margin: 0; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .header-left .membrete { font-size: 9px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
+  .header-left h1 { font-size: 20px; color: #0f172a; margin: 4px 0 2px 0; }
+  .header-left .subtitulo { font-size: 11px; color: #64748b; }
+  .header-right { text-align: right; }
+  .header-right .plataforma { font-weight: 700; font-size: 11px; color: #0f172a; }
+  .header-right .codigo { font-size: 10px; color: #64748b; margin-top: 2px; }
+
+  .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; background: #f8fafc; }
+  .meta-table td { border: 1px solid #cbd5e1; padding: 6px 10px; font-size: 10px; vertical-align: top; }
+  .meta-label { font-weight: 700; color: #0f172a; }
+
+  .divider { border-top: 2px solid #0f172a; margin: 12px 0 14px 0; }
+  .section-title { font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; margin: 14px 0 8px 0; letter-spacing: 0.3px; }
+
+  .kpi-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; table-layout: fixed; }
+  .kpi-table th { color: #ffffff; font-size: 9.5px; font-weight: 700; padding: 7px 6px; text-transform: uppercase; border: 1px solid #cbd5e1; }
+  .kpi-table td { border: 1px solid #cbd5e1; text-align: center; padding: 10px 6px; font-weight: 800; font-size: 15px; }
+  .bg-dark { background-color: #0f172a; }
+  .bg-red { background-color: #dc2626; }
+  .bg-amber { background-color: #d97706; }
+  .bg-blue { background-color: #2563eb; }
+  .txt-dark { color: #0f172a; }
+  .txt-red { color: #dc2626; }
+  .txt-amber { color: #d97706; }
+  .txt-blue { color: #2563eb; }
+
+  .data-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  .data-table th { background: #f1f5f9; color: #0f172a; font-size: 9.5px; font-weight: 800; text-transform: uppercase; border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
+  .data-table td { border: 1px solid #cbd5e1; padding: 7px 8px; font-size: 10px; vertical-align: middle; }
+
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 8.5px; font-weight: 800; text-transform: uppercase; }
+  .badge-rojo { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+  .badge-ambar { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; }
+  .badge-azul { background: #dbeafe; color: #2563eb; border: 1px solid #93c5fd; }
+  .badge-gris { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+
+  .estrellas { color: #d97706; font-size: 12px; letter-spacing: 1px; }
+
+  .firmas { display: flex; justify-content: space-between; margin-top: 36px; gap: 40px; }
+  .firma-box { width: 46%; border-top: 1px solid #334155; padding-top: 6px; text-align: center; font-size: 9.5px; }
+  .firma-cargo { font-weight: 700; color: #0f172a; }
+  .firma-sub { color: #475569; margin-top: 2px; }
+
+  .footer { border-top: 1px solid #cbd5e1; margin-top: 18px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 9px; color: #64748b; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="membrete">REPÚBLICA BOLIVARIANA DE VENEZUELA • OBSERVATORIO DE TURISMO Y TRANSPORTE</div>
+      <h1>Reporte de Calificación Promedio por Ruta</h1>
+      <div class="subtitulo">Evaluación de satisfacción turística e índice de seguridad percibida por recorrido</div>
+    </div>
+    <div class="header-right">
+      <div class="plataforma">Plataforma Rutas<br>Venezuela</div>
+      <div class="codigo">Código: {{meta.codigo}}</div>
+    </div>
+  </div>
+
+  <table class="meta-table">
+    <tr>
+      <td style="width: 45%;"><span class="meta-label">Ente Solicitante:</span> {{meta.enteSolicitante}}</td>
+      <td style="width: 28%;"><span class="meta-label">Alcance Operativo:</span> {{meta.alcance}}</td>
+      <td style="width: 27%;"><span class="meta-label">Fecha de Emisión:</span><br>{{meta.fechaEmision}}</td>
+    </tr>
+    <tr>
+      <td colspan="3"><span class="meta-label">Filtro Aplicado:</span> {{meta.filtroAplicado}}</td>
+    </tr>
+  </table>
+
+  <div class="divider"></div>
+
+  <div class="section-title">1. RESUMEN EJECUTIVO DE SATISFACCIÓN Y SEGURIDAD</div>
+  <table class="kpi-table">
+    <thead>
+      <tr>
+        <th class="bg-dark">TOTAL RESEÑAS</th>
+        <th class="bg-red">RUTAS BAJO UMBRAL (&lt;3★)</th>
+        <th class="bg-amber">PROMEDIO GENERAL</th>
+        <th class="bg-blue">SEGURIDAD PERCIBIDA</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="txt-dark">{{kpis.totalResenas}} Reseñas</td>
+        <td class="txt-red">{{kpis.rutasBajoUmbral}}</td>
+        <td class="txt-amber">{{kpis.promedioEstrellas}}</td>
+        <td class="txt-blue">{{kpis.promedioSeguridad}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">2. RANKING DE RUTAS MEJOR VALORADAS POR LOS TURISTAS</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width: 7%;">POS.</th>
+        <th style="width: 14%;">VALORACIÓN</th>
+        <th style="width: 28%;">RUTA TURÍSTICA</th>
+        <th style="width: 11%;">TIPO</th>
+        <th style="width: 20%;">CALIFICACIÓN (1 A 5)</th>
+        <th style="width: 11%; text-align: center;">SEGURIDAD</th>
+        <th style="width: 9%; text-align: center;">RESEÑAS</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each items}}
+      <tr>
+        <td style="text-align: center;"><strong>#{{ranking}}</strong></td>
+        <td><span class="badge {{badgeClase}}">{{estadoSatisfaccion}}</span></td>
+        <td>
+          <strong>{{nombreRuta}}</strong><br>
+          <span style="color:#64748b; font-size:9px;">{{codigoRuta}} • Dificultad: {{nivelDificultad}}</span>
+        </td>
+        <td>{{tipoRuta}}</td>
+        <td>
+          <span class="estrellas">{{estrellasVisual}}</span><br>
+          <strong>{{promEstrellas}} / 5.00</strong>
+        </td>
+        <td style="text-align: center; font-weight: 700; color: #2563eb;">{{promSeguridad}} / 5</td>
+        <td style="text-align: center;">{{totalResenas}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+
+  <div class="firmas">
+    <div class="firma-box">
+      <div class="firma-cargo">Administrador del Sistema / Calidad Turística</div>
+      <div class="firma-sub">Usuario Generador: {{meta.usuarioGenerador}}</div>
+      <div class="firma-sub">Dirección General de Supervisión de Servicios</div>
+    </div>
+    <div class="firma-box">
+      <div class="firma-cargo">Sello Oficial de Recepción / Validación</div>
+      <div class="firma-sub">Observatorio de Turismo y Transporte</div>
+      <div class="firma-sub">Ministerio del Poder Popular para el Turismo</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Sistema Rutas Venezuela • Módulo de Rutas y Transporte</span>
+    <span>Página 1 de 1</span>
+  </div>
+
+</body>
+</html>

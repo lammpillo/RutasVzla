@@ -1,0 +1,17 @@
+{
+    "name": "reporte-actividad-rutas",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "-8CZR3gLq",
+    "chrome": {
+        "printBackground": true
+    },
+    "creationDate": {
+        "$$date": 1796619125416
+    },
+    "modificationDate": {
+        "$$date": 1796619125416
+    },
+    "_id": "xt0II7pXR9xBfJGu",
+    "$entitySet": "templates"
+}

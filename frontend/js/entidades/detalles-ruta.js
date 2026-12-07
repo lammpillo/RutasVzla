@@ -4,11 +4,12 @@ const PLANTILLA_REPORTE = 'reporte-detalles-ruta';
 
 let registrosCache = [];
 let rutasCache = [];
+let hitosCache = [];
 let modalBootstrap;
 
 document.addEventListener('DOMContentLoaded', async () => {
     modalBootstrap = new bootstrap.Modal(document.getElementById('modal-formulario'));
-    await Promise.all([cargarRutasSelect(), cargarParadasSelect()]);
+    await Promise.all([cargarRutasSelect(), cargarHitosSelect(), cargarParadasSelect()]);
     await cargarTabla();
 
     document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
@@ -27,6 +28,19 @@ async function cargarRutasSelect() {
         ).join('');
     } catch (error) {
         console.error('Error cargando rutas:', error);
+    }
+}
+
+async function cargarHitosSelect() {
+    try {
+        hitosCache = await api.get('/catalogos/hitos');
+        const select = document.getElementById('campo-hito');
+        select.innerHTML = hitosCache.map(h => {
+            const clave = `${h.nombreEstado}|${h.nombreMunicipio}|${h.nombreParroquia}|${h.idHito}`;
+            return `<option value="${clave}">${h.nombreHito} (${h.nombreEstado} - ${h.nombreMunicipio} - ${h.nombreParroquia})</option>`;
+        }).join('');
+    } catch (error) {
+        console.error('Error cargando hitos:', error);
     }
 }
 
@@ -49,6 +63,17 @@ async function cargarTabla() {
         tbody.innerHTML = registrosCache.map(item => {
             const rutaInfo = rutasCache.find(r => r.idRuta === item.id.idRuta);
             const nombreRuta = rutaInfo ? `${item.id.idRuta} - ${rutaInfo.nombreRuta}` : `Ruta #${item.id.idRuta}`;
+
+            const hitoInfo = hitosCache.find(h =>
+                h.nombreEstado === item.nombreEstado &&
+                h.nombreMunicipio === item.nombreMunicipio &&
+                h.nombreParroquia === item.nombreParroquia &&
+                h.idHito === item.idHito
+            );
+            const hitoTexto = hitoInfo
+                ? `<strong>${hitoInfo.nombreHito}</strong> <small class="text-muted">(${item.nombreMunicipio} - ${item.nombreParroquia})</small>`
+                : `Hito #${item.idHito} (${item.nombreEstado} / ${item.nombreMunicipio} / ${item.nombreParroquia})`;
+
             const paradaTexto = item.paradaTransporte
                 ? `${item.codigoTerminal} (${item.paradaTransporte.nombreDescriptivo})`
                 : (item.codigoTerminal || '<span class="text-muted">N/A</span>');
@@ -57,7 +82,7 @@ async function cargarTabla() {
             <tr>
                 <td>${nombreRuta}</td>
                 <td><span class="badge bg-primary">${item.id.numeroSecuencia}</span></td>
-                <td>${item.idHito}</td>
+                <td>${hitoTexto}</td>
                 <td>${paradaTexto}</td>
                 <td class="text-end">
                     <button class="btn btn-sm btn-outline-warning"
@@ -97,7 +122,8 @@ function abrirModalEditar(idRuta, secuencia) {
     selRuta.disabled = true;
     inpSec.disabled = true;
 
-    document.getElementById('campo-id-hito').value = item.idHito;
+    const claveHito = `${item.nombreEstado}|${item.nombreMunicipio}|${item.nombreParroquia}|${item.idHito}`;
+    document.getElementById('campo-hito').value = claveHito;
     document.getElementById('campo-codigo-terminal').value = item.codigoTerminal || '';
 
     document.getElementById('modal-titulo').textContent = `Editar Secuencia ${secuencia} (Ruta #${idRuta})`;
@@ -109,11 +135,16 @@ async function guardarRegistro(e) {
     const esEdicion = document.getElementById('modo-edicion').value === 'true';
     const idRuta = parseInt(document.getElementById('campo-id-ruta').value, 10);
     const numeroSecuencia = parseInt(document.getElementById('campo-secuencia').value, 10);
+    const [nombreEstado, nombreMunicipio, nombreParroquia, idHitoStr] =
+        document.getElementById('campo-hito').value.split('|');
     const codTerminal = document.getElementById('campo-codigo-terminal').value;
 
     const payload = {
         id: { idRuta, numeroSecuencia },
-        idHito: parseInt(document.getElementById('campo-id-hito').value, 10),
+        nombreEstado,
+        nombreMunicipio,
+        nombreParroquia,
+        idHito: parseInt(idHitoStr, 10),
         codigoTerminal: codTerminal === '' ? null : codTerminal
     };
 

@@ -3,13 +3,15 @@ const ENDPOINT = '/rutas';
 const PLANTILLA_REPORTE = 'reporte-rutas';
 
 let registrosCache = [];
+let municipiosCache = [];
 let modalBootstrap;
 
 document.addEventListener('DOMContentLoaded', async () => {
     modalBootstrap = new bootstrap.Modal(document.getElementById('modal-formulario'));
-    await cargarParadasSelect();
+    await Promise.all([cargarMunicipiosSelect(), cargarHitosSelect(), cargarParadasSelect()]);
     await cargarTabla();
 
+    document.getElementById('campo-estado').addEventListener('change', actualizarSelectMunicipios);
     document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
     document.getElementById('btn-reporte')?.addEventListener('click', () => {
         api.generarReporte(PLANTILLA_REPORTE, registrosCache);
@@ -17,11 +19,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
 });
 
+async function cargarMunicipiosSelect() {
+    try {
+        municipiosCache = await api.get('/catalogos/municipios');
+        const estadosUnicos = [...new Set(municipiosCache.map(m => m.nombreEstado))];
+        const selEstado = document.getElementById('campo-estado');
+        selEstado.innerHTML = estadosUnicos.map(e => `<option value="${e}">${e}</option>`).join('');
+        actualizarSelectMunicipios();
+    } catch (error) {
+        console.error('Error cargando municipios:', error);
+    }
+}
+
+function actualizarSelectMunicipios() {
+    const estadoSel = document.getElementById('campo-estado').value;
+    const filtrados = municipiosCache.filter(m => m.nombreEstado === estadoSel);
+    const selMun = document.getElementById('campo-municipio');
+    selMun.innerHTML = filtrados.map(m =>
+        `<option value="${m.nombreMunicipio}">${m.nombreMunicipio}</option>`
+    ).join('');
+}
+
+async function cargarHitosSelect() {
+    try {
+        const hitos = await api.get('/catalogos/hitos');
+        const select = document.getElementById('det-hito');
+        select.innerHTML = hitos.map(h => {
+            const clave = `${h.nombreEstado}|${h.nombreMunicipio}|${h.nombreParroquia}|${h.idHito}`;
+            return `<option value="${clave}">${h.nombreHito} (${h.nombreEstado} - ${h.nombreMunicipio} - ${h.nombreParroquia})</option>`;
+        }).join('');
+    } catch (error) {
+        console.error('Error cargando hitos:', error);
+    }
+}
+
 async function cargarParadasSelect() {
     try {
         const paradas = await api.get('/paradas');
         const select = document.getElementById('det-codigo-terminal');
-        select.innerHTML = '<option value="">-- Ninguna parada asociada --</option>' +
+        select.innerHTML = '<option value="">-- Ninguna parada --</option>' +
             paradas.map(p => `<option value="${p.codigoTerminal}">${p.codigoTerminal} - ${p.nombreDescriptivo}</option>`).join('');
     } catch (error) {
         console.error('Error cargando paradas:', error);
@@ -70,6 +106,7 @@ function toggleBloqueDetalleInicial(mostrar) {
 function abrirModalCrear() {
     document.getElementById('form-entidad').reset();
     document.getElementById('campo-id').value = '';
+    actualizarSelectMunicipios();
     document.getElementById('modal-titulo').textContent = 'Nueva Ruta Turística';
     toggleBloqueDetalleInicial(true);
     modalBootstrap.show();
@@ -82,8 +119,11 @@ function abrirModalEditar(idRuta) {
     document.getElementById('campo-id').value = item.idRuta;
     document.getElementById('campo-nombre').value = item.nombreRuta;
     document.getElementById('campo-tipo').value = item.tipoRuta;
+
     document.getElementById('campo-estado').value = item.nombreEstadoOrigen;
+    actualizarSelectMunicipios();
     document.getElementById('campo-municipio').value = item.nombreMunicipioOrigen;
+
     document.getElementById('campo-dificultad').value = item.nivelDificultad;
     document.getElementById('campo-horario').value = item.mejorHorarioInicio;
     document.getElementById('campo-duracion').value = item.duracionEstimada;
@@ -111,12 +151,18 @@ async function guardarRegistro(e) {
         if (id) {
             await api.put(`${ENDPOINT}/${id}`, rutaPayload);
         } else {
+            const [nombreEstado, nombreMunicipio, nombreParroquia, idHitoStr] =
+                document.getElementById('det-hito').value.split('|');
             const codTerminal = document.getElementById('det-codigo-terminal').value;
+
             const crearRutaRequest = {
                 ruta: rutaPayload,
                 detalleInicial: {
                     id: { numeroSecuencia: 1 },
-                    idHito: parseInt(document.getElementById('det-id-hito').value, 10),
+                    nombreEstado,
+                    nombreMunicipio,
+                    nombreParroquia,
+                    idHito: parseInt(idHitoStr, 10),
                     codigoTerminal: codTerminal === '' ? null : codTerminal
                 }
             };
@@ -136,5 +182,94 @@ async function eliminarRegistro(idRuta) {
         cargarTabla();
     } catch (error) {
         alert(error.message);
+    }
+}
+
+let modalRepActividad;
+let modalRepCalificacion;
+
+// Dentro de document.addEventListener('DOMContentLoaded', ...):
+modalRepActividad = new bootstrap.Modal(document.getElementById('modal-reporte-actividad'));
+modalRepCalificacion = new bootstrap.Modal(document.getElementById('modal-reporte-calificacion'));
+
+document.getElementById('btn-rep-actividad')?.addEventListener('click', () => modalRepActividad.show());
+document.getElementById('btn-rep-calificacion')?.addEventListener('click', () => modalRepCalificacion.show());
+
+document.getElementById('form-reporte-actividad').addEventListener('submit', generarReporteActividad);
+document.getElementById('form-reporte-calificacion').addEventListener('submit', generarReporteCalificacion);
+
+function obtenerFechaHoraActual() {
+    const ahora = new Date();
+    return ahora.toLocaleDateString('es-VE') + ' - ' +
+           ahora.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+}
+
+async function generarReporteActividad(e) {
+    e.preventDefault();
+    const nombreRuta = document.getElementById('rep1-nombre-ruta').value.trim();
+    const fechaInicio = document.getElementById('rep1-fecha-inicio').value;
+    const fechaFin = document.getElementById('rep1-fecha-fin').value;
+
+    const params = new URLSearchParams();
+    if (nombreRuta) params.append('nombreRuta', nombreRuta);
+    if (fechaInicio) params.append('fechaInicio', fechaInicio);
+    if (fechaFin) params.append('fechaFin', fechaFin);
+
+    try {
+        const respuesta = await api.get(`/reportes/actividad-rutas?${params.toString()}`);
+        const sesion = auth.getSesion();
+
+        const filtroTexto = `Ruta: ${nombreRuta || 'Todas'} | Fechas: ${fechaInicio || 'Inicio'} a ${fechaFin || 'Actualidad'} | Orden: Afluencia Descendente`;
+
+        modalRepActividad.hide();
+        await api.generarReporte('reporte-actividad-rutas', {
+            meta: {
+                codigo: 'INF-RUT-ACT-2026',
+                enteSolicitante: 'Autoridades Turísticas / Dirección de Turismo',
+                alcance: 'ACTIVO (Todos los Recorridos)',
+                fechaEmision: obtenerFechaHoraActual(),
+                filtroAplicado: filtroTexto,
+                usuarioGenerador: sesion?.usuario || 'SISTEMA'
+            },
+            kpis: respuesta.kpis,
+            items: respuesta.items
+        });
+    } catch (error) {
+        alert('Error al obtener datos del reporte: ' + error.message);
+    }
+}
+
+async function generarReporteCalificacion(e) {
+    e.preventDefault();
+    const tipoRuta = document.getElementById('rep2-tipo-ruta').value;
+    const fechaInicio = document.getElementById('rep2-fecha-inicio').value;
+    const fechaFin = document.getElementById('rep2-fecha-fin').value;
+
+    const params = new URLSearchParams();
+    if (tipoRuta) params.append('tipoRuta', tipoRuta);
+    if (fechaInicio) params.append('fechaInicio', fechaInicio);
+    if (fechaFin) params.append('fechaFin', fechaFin);
+
+    try {
+        const respuesta = await api.get(`/reportes/calificacion-rutas?${params.toString()}`);
+        const sesion = auth.getSesion();
+
+        const filtroTexto = `Tipo de Ruta: ${tipoRuta.toUpperCase()} | Periodo: ${fechaInicio || 'Histórico'} a ${fechaFin || 'Actualidad'} | Orden: Calificación Descendente`;
+
+        modalRepCalificacion.hide();
+        await api.generarReporte('reporte-calificacion-rutas', {
+            meta: {
+                codigo: 'INF-RUT-CAL-2026',
+                enteSolicitante: 'Administrador del Sistema / Institución Pública',
+                alcance: 'RESEÑAS VERIFICADAS',
+                fechaEmision: obtenerFechaHoraActual(),
+                filtroAplicado: filtroTexto,
+                usuarioGenerador: sesion?.usuario || 'SISTEMA'
+            },
+            kpis: respuesta.kpis,
+            items: respuesta.items
+        });
+    } catch (error) {
+        alert('Error al obtener datos del reporte: ' + error.message);
     }
 }
