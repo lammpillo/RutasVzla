@@ -120,7 +120,7 @@ CREATE TABLE actividad_cultural (
     CONSTRAINT ck_actividad_fechas CHECK (fecha_inicio <= fecha_fin)
 );
 
--- 8. PUNTO_ANCLAJE (Entidad débil de HITO para Visor AR - HU-VA-001)
+-- 8. PUNTO_ANCLAJE (Entidad débil de HITO)
 CREATE TABLE punto_anclaje (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -203,6 +203,26 @@ CREATE CONSTRAINT TRIGGER trg_hito_participacion_categoria_del
 AFTER DELETE ON clasificado_en
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION fn_validar_hito_tiene_categoria();
+
+ALTER TABLE hito 
+ADD COLUMN IF NOT EXISTS fecha_cambio_estado TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
+CREATE OR REPLACE FUNCTION fn_actualizar_fecha_estado_hito()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF OLD.estado_operativo IS DISTINCT FROM NEW.estado_operativo THEN
+        NEW.fecha_cambio_estado := CURRENT_TIMESTAMP;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_fecha_estado_hito
+BEFORE UPDATE ON hito
+FOR EACH ROW
+EXECUTE FUNCTION fn_actualizar_fecha_estado_hito();
+
+DROP TRIGGER IF EXISTS trg_fecha_estado_hito ON hito;
 
 --Modulo B: Luis Morales
 
@@ -1059,26 +1079,10 @@ CREATE TRIGGER trg_validar_horario_credencial
 BEFORE INSERT OR UPDATE ON credencial_digital
 FOR EACH ROW EXECUTE FUNCTION fn_validar_horario_credencial();
 
--- Pendiente hasta confirmar la clave de COMERCIO_ALIADO del Módulo D.
-/*
-ALTER TABLE credencial_digital
-    ADD CONSTRAINT fk_credencial_comercio_validador
-    FOREIGN KEY (rif_comercio_valida, razon_social_comercio_valida)
-    REFERENCES comercio_aliado (rif, razon_social)
-    MATCH FULL;
-*/
-
-
 
 -- MÓDULO D: Marco Di Mare
 -- COMERCIOS ALIADOS, INSTITUCIONES PÚBLICAS, EXPERIENCIAS PROMOCIONALES
 
--- ============================================================================
--- MÓDULO D: EXPERIENCIAS PROMOCIONALES, USUARIOS JURÍDICOS E INCIDENCIAS
--- Prerrequisito: Módulos A, B y C ya ejecutados en la base de datos.
--- ============================================================================
-
-BEGIN;
 
 -- ----------------------------------------------------------------------------
 -- 1. SUPERTIPO: USUARIO_JURIDICO (Jerarquía ISA Total y Disjunta - Rest. 30)
