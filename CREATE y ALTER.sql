@@ -1138,7 +1138,9 @@ CREATE TABLE experiencia_promocional (
     precio_total            DECIMAL(12, 2) NOT NULL,
     cupo_maximo             INT            NOT NULL,
     porcentaje_descuento    DECIMAL(5, 2)  NOT NULL,
-    codigo_promocional      VARCHAR(40)    NULL,
+    codigo_promocional      VARCHAR(40),
+    estado                  VARCHAR(20)    NOT NULL DEFAULT 'activa',  
+    fecha_ultima_modificacion TIMESTAMPTZ,
     -- Comercio aliado promotor
     rif_comercio            TEXT           NOT NULL,
     razon_social_comercio   TEXT           NOT NULL,
@@ -1155,7 +1157,8 @@ CREATE TABLE experiencia_promocional (
     CONSTRAINT ck_experiencia_cupo CHECK (cupo_maximo >= 1),
     CONSTRAINT ck_experiencia_descuento CHECK (
         porcentaje_descuento >= 0 AND porcentaje_descuento <= 100
-    )
+    ),
+    CONSTRAINT ck_experiencia_estado CHECK (estado IN ('activa', 'inactiva', 'cancelada'))
 );
 
 -- 1.4 EXPERIENCIA_PROMOCIONAL_HITO (Relación M:N entre EXPERIENCIA_PROMOCIONAL e HITO)
