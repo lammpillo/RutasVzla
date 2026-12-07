@@ -120,7 +120,7 @@ CREATE TABLE actividad_cultural (
     CONSTRAINT ck_actividad_fechas CHECK (fecha_inicio <= fecha_fin)
 );
 
--- 8. PUNTO_ANCLAJE (Entidad débil de HITO para Visor AR - HU-VA-001)
+-- 8. PUNTO_ANCLAJE (Entidad débil de HITO)
 CREATE TABLE punto_anclaje (
     nombre_estado VARCHAR(100) NOT NULL,
     nombre_municipio VARCHAR(100) NOT NULL,
@@ -159,6 +159,26 @@ CREATE TABLE punto_anclaje (
         escala_visualizacion > 0
     )
 );
+
+ALTER TABLE hito 
+ADD COLUMN IF NOT EXISTS fecha_cambio_estado TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
+CREATE OR REPLACE FUNCTION fn_actualizar_fecha_estado_hito()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF OLD.estado_operativo IS DISTINCT FROM NEW.estado_operativo THEN
+        NEW.fecha_cambio_estado := CURRENT_TIMESTAMP;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_fecha_estado_hito ON hito;
+
+CREATE TRIGGER trg_fecha_estado_hito
+BEFORE UPDATE ON hito
+FOR EACH ROW
+EXECUTE FUNCTION fn_actualizar_fecha_estado_hito();
 
 -- TRIGGER DIFERIDO PARA GARANTIZAR PARTICIPACION TOTAL
 CREATE OR REPLACE FUNCTION fn_validar_hito_tiene_categoria() RETURNS TRIGGER AS $$

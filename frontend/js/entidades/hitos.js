@@ -1,5 +1,5 @@
-const PLANTILLA_REPORTE = 'reporte-hitos';
 let modalFormulario;
+let modalReporteHitos;
 let listaHitos = [];
 let listaEstados = [];
 let listaMunicipios = [];
@@ -8,12 +8,26 @@ let listaCategorias = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
     modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    modalReporteHitos = new bootstrap.Modal(document.getElementById('modal-reporte-hitos'));
 
     document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
     document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+
+    // Eventos del Reporte de Hitos por Estado Operativo
     document.getElementById('btn-reporte')?.addEventListener('click', () => {
-        api.generarReporte(PLANTILLA_REPORTE, listaHitos);
+        poblarFiltrosReporte();
+        modalReporteHitos.show();
     });
+
+    document.getElementById('rep-hitos-estado')?.addEventListener('change', (e) => {
+        const est = e.target.value;
+        const selMun = document.getElementById('rep-hitos-municipio');
+        const filtrados = est ? listaMunicipios.filter(m => m.id.nombreEstado === est) : [];
+        selMun.innerHTML = '<option value="">-- Todos los Municipios --</option>' +
+            filtrados.map(m => `<option value="${m.id.nombreMunicipio}">${m.id.nombreMunicipio}</option>`).join('');
+    });
+
+    document.getElementById('form-reporte-hitos')?.addEventListener('submit', generarReporteHitos);
 
     // Cascadas territoriales
     document.getElementById('campo-estado').addEventListener('change', (e) => {
@@ -47,20 +61,20 @@ function toggleHorario(esLibreAcceso) {
 }
 
 async function cargarCatalogos() {
-    [listaEstados, listaMunicipios, listaParroquias, listaCategorias] = await Promise.all([
-        api.get('/territorio/estados') || [],
-        api.get('/territorio/municipios') || [],
-        api.get('/territorio/parroquias') || [],
-        api.get('/categorias') || []
-    ]);
-
-    const contCat = document.getElementById('contenedor-categorias');
-    contCat.innerHTML = listaCategorias.map((c, idx) => `
-        <div class="form-check form-check-inline">
-            <input class="form-check-input chk-categoria" type="checkbox" value="${c.nombreCategoria}" id="cat-${idx}">
-            <label class="form-check-label" for="cat-${idx}">${c.nombreCategoria}</label>
-        </div>
-    `).join('');
+    try {
+        const [estados, municipios, parroquias, categorias] = await Promise.all([
+            api.get('/estados'),
+            api.get('/municipios'),
+            api.get('/parroquias'),
+            api.get('/categorias')
+        ]);
+        listaEstados = estados || [];
+        listaMunicipios = municipios || [];
+        listaParroquias = parroquias || [];
+        listaCategorias = categorias || [];
+    } catch (error) {
+        console.error("Error cargando catálogos:", error);
+    }
 }
 
 function poblarEstados(estSel = null, munSel = null, parSel = null) {
@@ -228,4 +242,47 @@ async function eliminarRegistro(estEnc, munEnc, parEnc, idHito) {
     if (!confirm('¿Eliminar este hito turístico?')) return;
     const res = await api.delete(`/hitos/${estEnc}/${munEnc}/${parEnc}/${idHito}`);
     if (res !== null) await cargarTabla();
+}
+
+function poblarFiltrosReporte() {
+    const selEst = document.getElementById('rep-hitos-estado');
+    selEst.innerHTML = '<option value="">-- Todos los Estados --</option>' +
+        listaEstados.map(e => `<option value="${e.nombreEstado}">${e.nombreEstado}</option>`).join('');
+    document.getElementById('rep-hitos-municipio').innerHTML = '<option value="">-- Todos los Municipios --</option>';
+}
+
+async function generarReporteHitos(e) {
+    e.preventDefault();
+    const estado = document.getElementById('rep-hitos-estado').value;
+    const municipio = document.getElementById('rep-hitos-municipio').value;
+
+    const params = new URLSearchParams();
+    if (estado) params.append('estado', estado);
+    if (municipio) params.append('municipio', municipio);
+
+    try {
+        const respuesta = await api.get(`/reportes/hitos-estado-operativo?${params.toString()}`);
+        const sesion = auth.getSesion();
+        const ahora = new Date();
+        const fechaEmision = ahora.toLocaleDateString('es-VE') + ' - ' +
+            ahora.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+
+        const filtroTexto = `Estado: ${estado || 'Todos'} | Municipio: ${municipio || 'Todos'}`;
+
+        modalReporteHitos.hide();
+        await api.generarReporte('reporte-hitos-estado', {
+            meta: {
+                codigo: 'INF-HIT-EST-2026',
+                enteSolicitante: 'Dirección de Gestión Territorial y Patrimonio',
+                alcance: 'Módulo A — Inventario Patrimonial',
+                fechaEmision: fechaEmision,
+                usuarioGenerador: sesion?.usuario || 'SISTEMA',
+                filtroAplicado: filtroTexto
+            },
+            kpis: respuesta.kpis,
+            municipios: respuesta.municipios
+        });
+    } catch (error) {
+        alert('Error al generar el reporte: ' + error.message);
+    }
 }

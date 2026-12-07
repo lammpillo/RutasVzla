@@ -133,6 +133,36 @@
         </div>
     </div>
 
+    <!-- Modal de Reporte: Hitos por Estado Operativo -->
+    <div class="modal fade" id="modal-reporte-hitos" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-reporte-hitos" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Reporte: Inventario de Hitos por Estado Operativo</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Estado (Opcional)</label>
+                        <select id="rep-hitos-estado" class="form-select">
+                            <option value="">-- Todos los Estados --</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Municipio (Opcional)</label>
+                        <select id="rep-hitos-municipio" class="form-select">
+                            <option value="">-- Todos los Municipios --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark">Generar PDF</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/core/api.js"></script>
     <script src="js/core/auth.js"></script>

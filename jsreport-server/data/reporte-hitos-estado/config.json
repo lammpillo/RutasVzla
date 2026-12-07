@@ -1,0 +1,8 @@
+{
+    "name": "reporte-hitos-estado",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "chrome": {
+        "printBackground": true
+    }
+}

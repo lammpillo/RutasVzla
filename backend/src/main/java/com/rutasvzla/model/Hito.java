@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -50,6 +51,10 @@ public class Hito {
 
     @Column(name = "estado_operativo", length = 30, nullable = false)
     private String estadoOperativo = "operativo";
+
+    // Agrega su respectivo getter y setter
+    @Column(name = "fecha_cambio_estado", insertable = false, updatable = false)
+    private LocalDateTime fechaCambioEstado;
 
     @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(

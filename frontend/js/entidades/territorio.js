@@ -27,7 +27,7 @@ async function cargarTodo() {
 
 // ================= ESTADOS =================
 async function cargarEstados() {
-    listaEstados = await api.get('/territorio/estados') || [];
+    listaEstados = await api.get('/estados') || [];
     const tbody = document.getElementById('tabla-estados');
     tbody.innerHTML = listaEstados.map(e => `
         <tr>
@@ -51,7 +51,7 @@ function abrirModalEstado() {
 async function guardarEstado(e) {
     e.preventDefault();
     const nombreEstado = document.getElementById('est-nombre').value.trim();
-    const res = await api.post('/territorio/estados', { nombreEstado });
+    const res = await api.post('/estados', { nombreEstado });
     if (res) {
         modalEstado.hide();
         await cargarTodo();
@@ -66,7 +66,7 @@ async function eliminarEstado(nombreEncoded) {
 
 // ================= MUNICIPIOS =================
 async function cargarMunicipios() {
-    listaMunicipios = await api.get('/territorio/municipios') || [];
+    listaMunicipios = await api.get('/municipios') || [];
     const tbody = document.getElementById('tabla-municipios');
     tbody.innerHTML = listaMunicipios.map(m => `
         <tr>
@@ -98,7 +98,7 @@ async function guardarMunicipio(e) {
             nombreMunicipio: document.getElementById('mun-nombre').value.trim()
         }
     };
-    const res = await api.post('/territorio/municipios', body);
+    const res = await api.post('/municipios', body);
     if (res) {
         modalMunicipio.hide();
         await cargarTodo();
@@ -156,7 +156,7 @@ async function guardarParroquia(e) {
             nombreParroquia: document.getElementById('par-nombre').value.trim()
         }
     };
-    const res = await api.post('/territorio/parroquias', body);
+    const res = await api.post('/parroquias', body);
     if (res) {
         modalParroquia.hide();
         await cargarParroquias();
