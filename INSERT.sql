@@ -120,18 +120,18 @@ INSERT INTO via (
 (1, 'Avenida Universidad', 'avenida', 'ninguno', 'plano', 'habilitada'),
 (2, 'Bulevar Panteón', 'bulevare', 'ninguno', 'plano', 'habilitada'),
 (3, 'Avenida Francisco de Miranda', 'avenida', 'puente', 'plano', 'habilitada'),
-(4, 'Paseo de la Feria', 'caminería', 'rampa', 'ondulado', 'habilitada');
+(4, 'Paseo de la Feria', 'camineria', 'rampa', 'ondulado', 'habilitada');
 
 INSERT INTO via_modo_recorrido (id_via, modo_recorrido) VALUES
 (1, 'a pie'),
-(1, 'transporte público'),
-(1, 'vehículo'),
+(1, 'transporte publico'),
+(1, 'vehiculo'),
 (2, 'a pie'),
 (2, 'bicicleta'),
 (3, 'a pie'),
 (3, 'bicicleta'),
-(3, 'transporte público'),
-(3, 'vehículo'),
+(3, 'transporte publico'),
+(3, 'vehiculo'),
 (4, 'a pie');
 
 INSERT INTO tramo (
@@ -165,25 +165,25 @@ INSERT INTO parada_transporte (
     elevacion_parada, nivel_accesibilidad, estado_disponibilidad
 ) VALUES
 (
-    'TERM-CCS-01', 'Estación Metro Capitolio', 'metro',
+    'TERM-CCS-01', 'Estacion Metro Capitolio', 'metro',
     10.00, 400, 5,
     '05:30:00', '23:00:00', 10.505600, -66.915800,
     917.00, 'alta', 'activa'
 ),
 (
-    'TERM-CCS-02', 'Parada Autobús Plaza Bolívar', 'autobus',
+    'TERM-CCS-02', 'Parada Autobus Plaza Bolivar', 'autobus',
     15.00, 60, 10,
     '06:00:00', '21:00:00', 10.506200, -66.914100,
     921.00, 'media', 'activa'
 ),
 (
-    'TERM-CHA-01', 'Estación Metro Altamira', 'metro',
+    'TERM-CHA-01', 'Estacion Metro Altamira', 'metro',
     10.00, 500, 4,
     '05:30:00', '23:00:00', 10.495800, -66.849000,
     884.00, 'alta', 'activa'
 ),
 (
-    'TERM-MER-01', 'Estación Teleférico Barinitas', 'teleferico',
+    'TERM-MER-01', 'Estacion Teleferico Barinitas', 'teleferico',
     50.00, 120, 15,
     '08:00:00', '18:00:00', 8.595200, -71.141800,
     1577.00, 'alta', 'activa'
@@ -229,15 +229,15 @@ INSERT INTO ruta_turistica (
 (
     1, 'Circuito Histórico Casco Central de Caracas', 'fija',
     'Distrito Capital', 'Libertador',
-    'fácil', '09:00:00', 120
+    'facil', '09:00:00', 120
 ),
 (
     2, 'Paseo Urbano Plaza Altamira', 'fija',
     'Miranda', 'Chacao',
-    'fácil', '10:00:00', 90
+    'facil', '10:00:00', 90
 ),
 (
-    3, 'Ruta Patrimonial Centro de Mérida', 'dinámica',
+    3, 'Ruta Patrimonial Centro de Mérida', 'dinamica',
     'Mérida', 'Libertador',
     'medio', '08:30:00', 150
 );

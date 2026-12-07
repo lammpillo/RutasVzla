@@ -160,26 +160,6 @@ CREATE TABLE punto_anclaje (
     )
 );
 
-ALTER TABLE hito 
-ADD COLUMN IF NOT EXISTS fecha_cambio_estado TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
-
-CREATE OR REPLACE FUNCTION fn_actualizar_fecha_estado_hito()
-RETURNS TRIGGER AS $$
-BEGIN
-    IF OLD.estado_operativo IS DISTINCT FROM NEW.estado_operativo THEN
-        NEW.fecha_cambio_estado := CURRENT_TIMESTAMP;
-    END IF;
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
-
-DROP TRIGGER IF EXISTS trg_fecha_estado_hito ON hito;
-
-CREATE TRIGGER trg_fecha_estado_hito
-BEFORE UPDATE ON hito
-FOR EACH ROW
-EXECUTE FUNCTION fn_actualizar_fecha_estado_hito();
-
 -- TRIGGER DIFERIDO PARA GARANTIZAR PARTICIPACION TOTAL
 CREATE OR REPLACE FUNCTION fn_validar_hito_tiene_categoria() RETURNS TRIGGER AS $$
 DECLARE
@@ -223,6 +203,26 @@ CREATE CONSTRAINT TRIGGER trg_hito_participacion_categoria_del
 AFTER DELETE ON clasificado_en
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION fn_validar_hito_tiene_categoria();
+
+ALTER TABLE hito 
+ADD COLUMN IF NOT EXISTS fecha_cambio_estado TIMESTAMP DEFAULT CURRENT_TIMESTAMP;
+
+CREATE OR REPLACE FUNCTION fn_actualizar_fecha_estado_hito()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF OLD.estado_operativo IS DISTINCT FROM NEW.estado_operativo THEN
+        NEW.fecha_cambio_estado := CURRENT_TIMESTAMP;
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_fecha_estado_hito
+BEFORE UPDATE ON hito
+FOR EACH ROW
+EXECUTE FUNCTION fn_actualizar_fecha_estado_hito();
+
+DROP TRIGGER IF EXISTS trg_fecha_estado_hito ON hito;
 
 --Modulo B: Luis Morales
 
