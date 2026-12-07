@@ -11,11 +11,14 @@
         <div id="sidebar-container"></div>
 
         <main class="flex-grow-1 p-4">
-            <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                 <h2>Rutas Turísticas</h2>
                 <div class="d-flex gap-2">
-                    <button id="btn-reporte" class="btn btn-outline-secondary" data-tabla="ruta_turistica" data-accion="SELECT">
-                        Exportar Reporte
+                    <button id="btn-rep-actividad" class="btn btn-outline-dark" data-tabla="ruta_turistica" data-accion="SELECT">
+                        Reporte Actividad y Afluencia
+                    </button>
+                    <button id="btn-rep-calificacion" class="btn btn-outline-secondary" data-tabla="ruta_turistica" data-accion="SELECT">
+                        Reporte Calificación Promedio
                     </button>
                     <button id="btn-nuevo" class="btn btn-primary" data-tabla="ruta_turistica" data-accion="INSERT">
                         + Nueva Ruta
@@ -116,6 +119,74 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Filtro Reporte 1: Actividad de Rutas y Recorridos -->
+    <div class="modal fade" id="modal-reporte-actividad" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-reporte-actividad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Reporte: Actividad de Rutas y Recorridos</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre de la Ruta (Opcional)</label>
+                        <input type="text" id="rep1-nombre-ruta" class="form-control" placeholder="Ej. Casco Central (dejar vacío para todas)">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha Inicio (Opcional)</label>
+                            <input type="date" id="rep1-fecha-inicio" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha Fin (Opcional)</label>
+                            <input type="date" id="rep1-fecha-fin" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark">Generar PDF</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Filtro Reporte 2: Calificación Promedio por Ruta -->
+    <div class="modal fade" id="modal-reporte-calificacion" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-reporte-calificacion" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Reporte: Calificación Promedio por Ruta</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de Ruta</label>
+                        <select id="rep2-tipo-ruta" class="form-select">
+                            <option value="TODAS">Todas (Fijas y Dinámicas)</option>
+                            <option value="fija">Solo Fijas</option>
+                            <option value="dinamica">Solo Dinámicas</option>
+                        </select>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Periodo Desde (Opcional)</label>
+                            <input type="date" id="rep2-fecha-inicio" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Periodo Hasta (Opcional)</label>
+                            <input type="date" id="rep2-fecha-fin" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark">Generar PDF</button>
                 </div>
             </form>
         </div>

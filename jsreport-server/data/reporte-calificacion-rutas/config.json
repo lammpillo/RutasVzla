@@ -1,0 +1,17 @@
+{
+    "name": "reporte-calificacion-rutas",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "kaOo4uEhj",
+    "chrome": {
+        "printBackground": true
+    },
+    "creationDate": {
+        "$$date": 1796619152426
+    },
+    "modificationDate": {
+        "$$date": 1796619152426
+    },
+    "_id": "Ta3zFGPl3KCuOgJj",
+    "$entitySet": "templates"
+}

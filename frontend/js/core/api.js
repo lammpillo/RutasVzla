@@ -51,14 +51,17 @@ const api = {
     delete: (endpoint) => api.request(endpoint, { method: 'DELETE' }),
 
     // Generador universal de reportes con jsreport
-    async generarReporte(nombrePlantilla, datosJson) {
+    async generarReporte(nombrePlantilla, payloadData) {
         try {
+            // Mantiene compatibilidad si algún CRUD antiguo envía solo un arreglo
+            const dataFinal = Array.isArray(payloadData) ? { items: payloadData } : payloadData;
+
             const response = await fetch(JSREPORT_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     template: { name: nombrePlantilla },
-                    data: { items: datosJson }
+                    data: dataFinal
                 })
             });
             if (!response.ok) throw new Error('Error generando reporte en jsreport');
@@ -67,7 +70,7 @@ const api = {
             window.open(url, '_blank');
         } catch (error) {
             console.error(error);
-            alert('No se pudo generar el reporte. Verifica que jsreport esté corriendo.');
+            alert('No se pudo generar el reporte. Verifica que jsreport esté corriendo en el puerto 5488.');
         }
     }
 };

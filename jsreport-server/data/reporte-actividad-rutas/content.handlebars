@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: letter; margin: 16mm 14mm; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; font-size: 11px; margin: 0; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .header-left .membrete { font-size: 9px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
+  .header-left h1 { font-size: 20px; color: #0f172a; margin: 4px 0 2px 0; }
+  .header-left .subtitulo { font-size: 11px; color: #64748b; }
+  .header-right { text-align: right; }
+  .header-right .plataforma { font-weight: 700; font-size: 11px; color: #0f172a; }
+  .header-right .codigo { font-size: 10px; color: #64748b; margin-top: 2px; }
+
+  .meta-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; background: #f8fafc; }
+  .meta-table td { border: 1px solid #cbd5e1; padding: 6px 10px; font-size: 10px; vertical-align: top; }
+  .meta-label { font-weight: 700; color: #0f172a; }
+
+  .divider { border-top: 2px solid #0f172a; margin: 12px 0 14px 0; }
+  .section-title { font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; margin: 14px 0 8px 0; letter-spacing: 0.3px; }
+
+  .kpi-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; table-layout: fixed; }
+  .kpi-table th { color: #ffffff; font-size: 9.5px; font-weight: 700; padding: 7px 6px; text-transform: uppercase; border: 1px solid #cbd5e1; }
+  .kpi-table td { border: 1px solid #cbd5e1; text-align: center; padding: 10px 6px; font-weight: 800; font-size: 15px; }
+  .bg-dark { background-color: #0f172a; }
+  .bg-red { background-color: #dc2626; }
+  .bg-amber { background-color: #d97706; }
+  .bg-blue { background-color: #2563eb; }
+  .txt-dark { color: #0f172a; }
+  .txt-red { color: #dc2626; font-size: 11px !important; }
+  .txt-amber { color: #d97706; }
+  .txt-blue { color: #2563eb; font-size: 11px !important; }
+
+  .data-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  .data-table th { background: #f1f5f9; color: #0f172a; font-size: 9.5px; font-weight: 800; text-transform: uppercase; border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
+  .data-table td { border: 1px solid #cbd5e1; padding: 7px 8px; font-size: 10px; vertical-align: middle; }
+
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 8.5px; font-weight: 800; text-transform: uppercase; }
+  .badge-rojo { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+  .badge-ambar { background: #fef3c7; color: #d97706; border: 1px solid #fcd34d; }
+  .badge-azul { background: #dbeafe; color: #2563eb; border: 1px solid #93c5fd; }
+
+  .bar-wrap { width: 100%; background: #e2e8f0; height: 10px; border-radius: 3px; overflow: hidden; margin-top: 3px; }
+  .bar-fill { height: 10px; background: #2563eb; }
+
+  .firmas { display: flex; justify-content: space-between; margin-top: 36px; gap: 40px; }
+  .firma-box { width: 46%; border-top: 1px solid #334155; padding-top: 6px; text-align: center; font-size: 9.5px; }
+  .firma-cargo { font-weight: 700; color: #0f172a; }
+  .firma-sub { color: #475569; margin-top: 2px; }
+
+  .footer { border-top: 1px solid #cbd5e1; margin-top: 18px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 9px; color: #64748b; }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="membrete">REPÚBLICA BOLIVARIANA DE VENEZUELA • OBSERVATORIO DE TURISMO Y TRANSPORTE</div>
+      <h1>Reporte de Actividad de Rutas y Recorridos</h1>
+      <div class="subtitulo">Volumen de afluencia de visitantes y comparativa de demanda por circuito turístico</div>
+    </div>
+    <div class="header-right">
+      <div class="plataforma">Plataforma Rutas<br>Venezuela</div>
+      <div class="codigo">Código: {{meta.codigo}}</div>
+    </div>
+  </div>
+
+  <table class="meta-table">
+    <tr>
+      <td style="width: 45%;"><span class="meta-label">Ente Solicitante:</span> {{meta.enteSolicitante}}</td>
+      <td style="width: 28%;"><span class="meta-label">Alcance Operativo:</span> {{meta.alcance}}</td>
+      <td style="width: 27%;"><span class="meta-label">Fecha de Emisión:</span><br>{{meta.fechaEmision}}</td>
+    </tr>
+    <tr>
+      <td colspan="3"><span class="meta-label">Filtro Aplicado:</span> {{meta.filtroAplicado}}</td>
+    </tr>
+  </table>
+
+  <div class="divider"></div>
+
+  <div class="section-title">1. RESUMEN EJECUTIVO DE AFLUENCIA TURÍSTICA</div>
+  <table class="kpi-table">
+    <thead>
+      <tr>
+        <th class="bg-dark">RUTAS ANALIZADAS</th>
+        <th class="bg-blue">RUTA MÁS TRANSITADA</th>
+        <th class="bg-amber">TOTAL VISITANTES</th>
+        <th class="bg-red">RUTA MENOS TRANSITADA</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="txt-dark">{{kpis.rutasAnalizadas}} Rutas</td>
+        <td class="txt-blue">{{kpis.rutaMasTransitada}}</td>
+        <td class="txt-amber">{{kpis.totalVisitantes}}</td>
+        <td class="txt-red">{{kpis.rutaMenosTransitada}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="section-title">2. RANKING Y GRÁFICO DE AFLUENCIA POR RUTA TURÍSTICA</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th style="width: 9%;">CÓDIGO</th>
+        <th style="width: 13%;">ESTADO DEMAND.</th>
+        <th style="width: 28%;">RUTA TURÍSTICA / ORIGEN</th>
+        <th style="width: 10%;">TIPO</th>
+        <th style="width: 26%;">GRÁFICO DE AFLUENCIA</th>
+        <th style="width: 14%; text-align: center;">COMPLETADOS</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each items}}
+      <tr>
+        <td><strong>{{codigoRuta}}</strong></td>
+        <td><span class="badge {{badgeClase}}">{{nivelAfluencia}}</span></td>
+        <td>
+          <strong>{{nombreRuta}}</strong><br>
+          <span style="color:#64748b; font-size:9px;">({{ubicacion}})</span>
+        </td>
+        <td>{{tipoRuta}}</td>
+        <td>
+          <strong>{{totalVisitantes}} visitantes</strong>
+          <div class="bar-wrap">
+            <div class="bar-fill" style="width: {{porcentajeBarra}}%;"></div>
+          </div>
+        </td>
+        <td style="text-align: center; font-weight: 700;">{{recorridosCompletados}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+
+  <div class="firmas">
+    <div class="firma-box">
+      <div class="firma-cargo">Coordinación de Operaciones Turísticas</div>
+      <div class="firma-sub">Usuario Generador: {{meta.usuarioGenerador}}</div>
+      <div class="firma-sub">Dirección General de Planificación Turística</div>
+    </div>
+    <div class="firma-box">
+      <div class="firma-cargo">Sello Oficial de Recepción / Validación</div>
+      <div class="firma-sub">Observatorio de Turismo y Transporte</div>
+      <div class="firma-sub">Ministerio del Poder Popular para el Turismo</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Sistema Rutas Venezuela • Módulo de Rutas y Transporte</span>
+    <span>Página 1 de 1</span>
+  </div>
+
+</body>
+</html>

@@ -184,3 +184,92 @@ async function eliminarRegistro(idRuta) {
         alert(error.message);
     }
 }
+
+let modalRepActividad;
+let modalRepCalificacion;
+
+// Dentro de document.addEventListener('DOMContentLoaded', ...):
+modalRepActividad = new bootstrap.Modal(document.getElementById('modal-reporte-actividad'));
+modalRepCalificacion = new bootstrap.Modal(document.getElementById('modal-reporte-calificacion'));
+
+document.getElementById('btn-rep-actividad')?.addEventListener('click', () => modalRepActividad.show());
+document.getElementById('btn-rep-calificacion')?.addEventListener('click', () => modalRepCalificacion.show());
+
+document.getElementById('form-reporte-actividad').addEventListener('submit', generarReporteActividad);
+document.getElementById('form-reporte-calificacion').addEventListener('submit', generarReporteCalificacion);
+
+function obtenerFechaHoraActual() {
+    const ahora = new Date();
+    return ahora.toLocaleDateString('es-VE') + ' - ' +
+           ahora.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+}
+
+async function generarReporteActividad(e) {
+    e.preventDefault();
+    const nombreRuta = document.getElementById('rep1-nombre-ruta').value.trim();
+    const fechaInicio = document.getElementById('rep1-fecha-inicio').value;
+    const fechaFin = document.getElementById('rep1-fecha-fin').value;
+
+    const params = new URLSearchParams();
+    if (nombreRuta) params.append('nombreRuta', nombreRuta);
+    if (fechaInicio) params.append('fechaInicio', fechaInicio);
+    if (fechaFin) params.append('fechaFin', fechaFin);
+
+    try {
+        const respuesta = await api.get(`/reportes/actividad-rutas?${params.toString()}`);
+        const sesion = auth.getSesion();
+
+        const filtroTexto = `Ruta: ${nombreRuta || 'Todas'} | Fechas: ${fechaInicio || 'Inicio'} a ${fechaFin || 'Actualidad'} | Orden: Afluencia Descendente`;
+
+        modalRepActividad.hide();
+        await api.generarReporte('reporte-actividad-rutas', {
+            meta: {
+                codigo: 'INF-RUT-ACT-2026',
+                enteSolicitante: 'Autoridades Turísticas / Dirección de Turismo',
+                alcance: 'ACTIVO (Todos los Recorridos)',
+                fechaEmision: obtenerFechaHoraActual(),
+                filtroAplicado: filtroTexto,
+                usuarioGenerador: sesion?.usuario || 'SISTEMA'
+            },
+            kpis: respuesta.kpis,
+            items: respuesta.items
+        });
+    } catch (error) {
+        alert('Error al obtener datos del reporte: ' + error.message);
+    }
+}
+
+async function generarReporteCalificacion(e) {
+    e.preventDefault();
+    const tipoRuta = document.getElementById('rep2-tipo-ruta').value;
+    const fechaInicio = document.getElementById('rep2-fecha-inicio').value;
+    const fechaFin = document.getElementById('rep2-fecha-fin').value;
+
+    const params = new URLSearchParams();
+    if (tipoRuta) params.append('tipoRuta', tipoRuta);
+    if (fechaInicio) params.append('fechaInicio', fechaInicio);
+    if (fechaFin) params.append('fechaFin', fechaFin);
+
+    try {
+        const respuesta = await api.get(`/reportes/calificacion-rutas?${params.toString()}`);
+        const sesion = auth.getSesion();
+
+        const filtroTexto = `Tipo de Ruta: ${tipoRuta.toUpperCase()} | Periodo: ${fechaInicio || 'Histórico'} a ${fechaFin || 'Actualidad'} | Orden: Calificación Descendente`;
+
+        modalRepCalificacion.hide();
+        await api.generarReporte('reporte-calificacion-rutas', {
+            meta: {
+                codigo: 'INF-RUT-CAL-2026',
+                enteSolicitante: 'Administrador del Sistema / Institución Pública',
+                alcance: 'RESEÑAS VERIFICADAS',
+                fechaEmision: obtenerFechaHoraActual(),
+                filtroAplicado: filtroTexto,
+                usuarioGenerador: sesion?.usuario || 'SISTEMA'
+            },
+            kpis: respuesta.kpis,
+            items: respuesta.items
+        });
+    } catch (error) {
+        alert('Error al obtener datos del reporte: ' + error.message);
+    }
+}
