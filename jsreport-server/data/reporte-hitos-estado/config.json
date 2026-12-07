@@ -2,7 +2,10 @@
     "name": "reporte-hitos-estado",
     "engine": "handlebars",
     "recipe": "chrome-pdf",
+    "shortid": "hitosEst01",
     "chrome": {
         "printBackground": true
-    }
+    },
+    "_id": "hitosEstadoTpl01",
+    "$entitySet": "templates"
 }
