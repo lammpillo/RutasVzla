@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RutasVzla - Inicio</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #eef2ff 0%, #f8fafc 60%, #ecfeff 100%); min-height: 100vh; }
+        .login-card { max-width: 420px; width: 100%; }
+        .home-hero { background: linear-gradient(120deg, #0d6efd, #0dcaf0); color: #fff; border-radius: 1rem; }
+        .entity-card { transition: transform .15s ease, box-shadow .15s ease; }
+        .entity-card:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1rem rgba(13, 110, 253, .2) !important; }
+        .entity-icon { width: 42px; height: 42px; display: grid; place-items: center; border-radius: .6rem; background: #e7f1ff; color: #0d6efd; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <!-- ===================== VISTA LOGIN ===================== -->
+    <div id="login-view" class="d-none min-vh-100 align-items-center justify-content-center p-3">
+        <div class="card shadow-lg border-0 login-card">
+            <div class="card-body p-4 p-md-5">
+                <div class="text-center mb-4">
+                    <div class="display-6 fw-bold text-primary">RutasVzla</div>
+                    <p class="text-muted mb-0">Sistema de Gestión Turística</p>
+                </div>
+
+                <form id="form-login" novalidate>
+                    <div class="mb-3">
+                        <label for="login-usuario" class="form-label">Usuario</label>
+                        <input type="text" class="form-control" id="login-usuario" autocomplete="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="login-contrasena" class="form-label">Contraseña</label>
+                        <input type="password" class="form-control" id="login-contrasena" autocomplete="current-password" required>
+                    </div>
+                    <div id="login-error" class="alert alert-danger py-2 d-none small"></div>
+                    <button type="submit" id="btn-login" class="btn btn-primary w-100 py-2">Ingresar</button>
+                </form>
+
+                <div class="alert alert-light border mt-4 mb-0 small text-muted">
+                    <div><strong>Administrador:</strong> admin / admin123</div>
+                    <div><strong>Consulta:</strong> lector / lector123</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== VISTA INICIO ===================== -->
+    <div id="home-view" class="d-none">
+        <nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm">
+            <div class="container">
+                <a class="navbar-brand fw-bold text-primary" href="index.html">RutasVzla</a>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted small">Hola, <strong id="home-usuario">usuario</strong></span>
+                    <button class="btn btn-outline-danger btn-sm" onclick="cerrarSesion()">Cerrar Sesión</button>
+                </div>
+            </div>
+        </nav>
+
+        <main class="container py-4">
+            <div class="home-hero p-4 p-md-5 mb-4 shadow-sm">
+                <h1 class="h3 fw-bold mb-2">Panel de Inicio</h1>
+                <p class="mb-0 opacity-75">
+                    Selecciona un módulo para administrar la información turística de Venezuela.
+                </p>
+            </div>
+
+            <div id="home-contenido"></div>
+
+            <p id="home-vacio" class="text-muted text-center d-none">
+                No hay módulos disponibles para tu perfil.
+            </p>
+        </main>
+    </div>
+
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script>
+        const ENTIDADES = [
+            { grupo: 'Red Vial', tabla: 'via', titulo: 'Vías', archivo: 'vias.html', icono: 'RV' },
+            { grupo: 'Red Vial', tabla: 'tramo', titulo: 'Tramos', archivo: 'tramos.html', icono: 'TR' },
+            { grupo: 'Transporte', tabla: 'parada_transporte', titulo: 'Paradas de Transporte', archivo: 'paradas.html', icono: 'PT' },
+            { grupo: 'Turismo', tabla: 'ruta_turistica', titulo: 'Rutas Turísticas', archivo: 'rutas.html', icono: 'RT' },
+            { grupo: 'Turismo', tabla: 'detalle_ruta_parada', titulo: 'Detalle Ruta-Parada', archivo: 'detalles-ruta.html', icono: 'DR' },
+            { grupo: 'Territorio', tabla: 'estado', titulo: 'División Territorial', archivo: 'territorio.html', icono: 'DT' },
+            { grupo: 'Turismo', tabla: 'categoria', titulo: 'Categorías', archivo: 'categorias.html', icono: 'CA' },
+            { grupo: 'Turismo', tabla: 'hito', titulo: 'Hitos Turísticos', archivo: 'hitos.html', icono: 'HT' },
+            { grupo: 'Turismo', tabla: 'actividad_cultural', titulo: 'Actividades Culturales', archivo: 'actividades.html', icono: 'AC' },
+            { grupo: 'Realidad Aumentada', tabla: 'punto_anclaje', titulo: 'Puntos de Anclaje AR', archivo: 'anclajes.html', icono: 'AR' },
+            { grupo: 'Experiencia', tabla: 'visita_hito', titulo: 'Visitas a Hitos', archivo: 'visitas-hito.html', icono: 'VH' },
+            { grupo: 'Experiencia', tabla: 'credencial_digital', titulo: 'Credenciales Digitales', archivo: 'credenciales.html', icono: 'CD' },
+            { grupo: 'Experiencia', tabla: 'evaluacion_experiencia', titulo: 'Reseñas de Experiencia', archivo: 'resenas.html', icono: 'RE' }
+        ];
+
+        const loginView = document.getElementById('login-view');
+        const homeView = document.getElementById('home-view');
+        const formLogin = document.getElementById('form-login');
+        const loginError = document.getElementById('login-error');
+        const btnLogin = document.getElementById('btn-login');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const sesion = auth.getSesion();
+            if (sesion && sesion.token) {
+                mostrarInicio(sesion);
+            } else {
+                mostrarLogin();
+            }
+        });
+
+        function mostrarLogin() {
+            loginView.classList.remove('d-none');
+            loginView.classList.add('d-flex');
+            homeView.classList.add('d-none');
+            document.getElementById('login-usuario').focus();
+        }
+
+        function mostrarInicio(sesion) {
+            loginView.classList.add('d-none');
+            loginView.classList.remove('d-flex');
+            homeView.classList.remove('d-none');
+            document.getElementById('home-usuario').textContent = sesion.usuario;
+
+            const disponibles = ENTIDADES.filter(e => auth.tienePermiso(e.tabla, 'SELECT'));
+            const contenedor = document.getElementById('home-contenido');
+            const vacio = document.getElementById('home-vacio');
+
+            if (disponibles.length === 0) {
+                contenedor.innerHTML = '';
+                vacio.classList.remove('d-none');
+                return;
+            }
+            vacio.classList.add('d-none');
+
+            const grupos = [...new Set(disponibles.map(e => e.grupo))];
+            contenedor.innerHTML = grupos.map(grupo => {
+                const tarjetas = disponibles
+                    .filter(e => e.grupo === grupo)
+                    .map(e => `
+                        <div class="col-sm-6 col-lg-4">
+                            <a href="${e.archivo}" class="text-decoration-none">
+                                <div class="card h-100 shadow-sm border-0 entity-card">
+                                    <div class="card-body d-flex align-items-center gap-3">
+                                        <div class="entity-icon">${e.icono}</div>
+                                        <div>
+                                            <div class="fw-semibold text-dark">${e.titulo}</div>
+                                            <div class="small text-muted">${e.grupo}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    `).join('');
+                return `
+                    <h2 class="h6 text-uppercase text-muted fw-bold mt-4 mb-3">${grupo}</h2>
+                    <div class="row g-3 mb-2">${tarjetas}</div>
+                `;
+            }).join('');
+        }
+
+        formLogin.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            loginError.classList.add('d-none');
+            const usuario = document.getElementById('login-usuario').value.trim();
+            const contrasena = document.getElementById('login-contrasena').value;
+
+            if (!usuario || !contrasena) {
+                mostrarErrorLogin('Ingresa usuario y contraseña.');
+                return;
+            }
+
+            btnLogin.disabled = true;
+            btnLogin.textContent = 'Validando...';
+            try {
+                const respuesta = await fetch(`${API_BASE_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ usuario, contrasena })
+                });
+
+                if (!respuesta.ok) {
+                    let mensaje = 'Credenciales inválidas.';
+                    try {
+                        const error = await respuesta.json();
+                        mensaje = error.mensaje || mensaje;
+                    } catch (_) { /* respuesta sin cuerpo JSON */ }
+                    throw new Error(mensaje);
+                }
+
+                const sesion = await respuesta.json();
+                localStorage.setItem('sesion_bd', JSON.stringify(sesion));
+                formLogin.reset();
+                mostrarInicio(sesion);
+            } catch (error) {
+                mostrarErrorLogin(error.message || 'No se pudo iniciar sesión.');
+            } finally {
+                btnLogin.disabled = false;
+                btnLogin.textContent = 'Ingresar';
+            }
+        });
+
+        function mostrarErrorLogin(mensaje) {
+            loginError.textContent = mensaje;
+            loginError.classList.remove('d-none');
+        }
+
+        async function cerrarSesion() {
+            const sesion = auth.getSesion();
+            try {
+                if (sesion?.token) {
+                    await fetch(`${API_BASE_URL}/auth/logout`, {
+                        method: 'POST',
+                        headers: { 'Authorization': `Bearer ${sesion.token}` }
+                    });
+                }
+            } catch (_) { /* ignorar fallo de red al cerrar */ }
+            auth.cerrarSesion();
+        }
+    </script>
+</body>
+</html>

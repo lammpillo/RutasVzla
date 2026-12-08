@@ -5,22 +5,45 @@
 INSERT INTO estado (nombre_estado) VALUES
 ('Distrito Capital'),
 ('Miranda'),
-('Mérida');
+('Mérida'),
+('Carabobo'),
+('Zulia'),
+('Lara'),
+('Bolívar'),
+('Nueva Esparta'),
+('Aragua');
 
 -- 2. MUNICIPIOS
 INSERT INTO municipio (nombre_estado, nombre_municipio) VALUES
 ('Distrito Capital', 'Libertador'),
 ('Miranda', 'Chacao'),
 ('Miranda', 'Sucre'),
-('Mérida', 'Libertador');
+('Miranda', 'El Hatillo'),
+('Mérida', 'Libertador'),
+('Carabobo', 'Valencia'),
+('Zulia', 'Maracaibo'),
+('Lara', 'Iribarren'),
+('Bolívar', 'Angostura del Orinoco'),
+('Nueva Esparta', 'Mariño'),
+('Aragua', 'Girardot');
 
 -- 3. PARROQUIAS
 INSERT INTO parroquia (nombre_estado, nombre_municipio, nombre_parroquia) VALUES
 ('Distrito Capital', 'Libertador', 'Catedral'),
 ('Distrito Capital', 'Libertador', 'Altagracia'),
+('Distrito Capital', 'Libertador', 'San Agustín'),
+('Distrito Capital', 'Libertador', 'San Bernardino'),
+('Distrito Capital', 'Libertador', 'El Recreo'),
 ('Miranda', 'Chacao', 'Chacao'),
 ('Miranda', 'Sucre', 'Petare'),
-('Mérida', 'Libertador', 'El Sagrario');
+('Miranda', 'El Hatillo', 'El Hatillo'),
+('Mérida', 'Libertador', 'El Sagrario'),
+('Carabobo', 'Valencia', 'Catedral'),
+('Zulia', 'Maracaibo', 'Bolívar'),
+('Lara', 'Iribarren', 'Catedral'),
+('Bolívar', 'Angostura del Orinoco', 'Catedral'),
+('Nueva Esparta', 'Mariño', 'Porlamar'),
+('Aragua', 'Girardot', 'Las Delicias');
 
 -- 4. CATEGORÍAS
 INSERT INTO categoria (nombre_categoria, descripcion) VALUES
@@ -56,6 +79,106 @@ INSERT INTO hito (
     'Mérida', 'Libertador', 'El Sagrario', 1,
     'Catedral Basílica Menor de Mérida', 8.597812, -71.144510, 1630.00,
     FALSE, '07:30:00', '18:00:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'Altagracia', 1,
+    'Panteón Nacional de Venezuela', 10.511389, -66.912222, 955.00,
+    FALSE, '09:00:00', '16:30:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 3,
+    'Capitolio Federal (Palacio Federal Legislativo)', 10.505000, -66.915833, 918.00,
+    FALSE, '09:00:00', '16:00:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 4,
+    'Casa Natal del Libertador', 10.504444, -66.912778, 915.00,
+    FALSE, '09:00:00', '16:30:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 5,
+    'Museo Bolivariano', 10.504167, -66.912500, 915.00,
+    FALSE, '09:00:00', '16:30:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 6,
+    'Teatro Municipal de Caracas', 10.502222, -66.917778, 910.00,
+    FALSE, '09:00:00', '17:00:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'San Agustín', 1,
+    'Museo de Bellas Artes de Caracas', 10.499167, -66.898056, 902.00,
+    FALSE, '09:00:00', '17:00:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'San Agustín', 2,
+    'Galería de Arte Nacional', 10.500833, -66.896944, 905.00,
+    FALSE, '09:00:00', '17:00:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'San Agustín', 3,
+    'Parque Los Caobos', 10.498056, -66.893889, 898.00,
+    TRUE, NULL, NULL, 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'El Recreo', 1,
+    'Parque del Este (Generalísimo Francisco de Miranda)', 10.496389, -66.839722, 875.00,
+    FALSE, '05:30:00', '17:00:00', 'operativo'
+),
+(
+    'Distrito Capital', 'Libertador', 'San Bernardino', 1,
+    'Museo de Arte Colonial Quinta de Anauco', 10.514444, -66.899444, 960.00,
+    FALSE, '09:00:00', '16:00:00', 'operativo'
+),
+(
+    'Miranda', 'Chacao', 'Chacao', 2,
+    'Centro Cultural Chacao', 10.491944, -66.854167, 880.00,
+    FALSE, '10:00:00', '19:00:00', 'operativo'
+),
+(
+    'Miranda', 'Sucre', 'Petare', 1,
+    'Centro Histórico de Petare', 10.478333, -66.809444, 865.00,
+    TRUE, NULL, NULL, 'operativo'
+),
+(
+    'Miranda', 'El Hatillo', 'El Hatillo', 1,
+    'Plaza Bolívar de El Hatillo', 10.424167, -66.825833, 1130.00,
+    TRUE, NULL, NULL, 'operativo'
+),
+(
+    'Mérida', 'Libertador', 'El Sagrario', 2,
+    'Plaza Bolívar de Mérida', 8.597500, -71.145000, 1628.00,
+    TRUE, NULL, NULL, 'operativo'
+),
+(
+    'Carabobo', 'Valencia', 'Catedral', 1,
+    'Catedral Basílica de Nuestra Señora del Socorro', 10.180833, -68.001944, 480.00,
+    FALSE, '07:00:00', '18:00:00', 'operativo'
+),
+(
+    'Zulia', 'Maracaibo', 'Bolívar', 1,
+    'Basílica de Nuestra Señora de Chiquinquirá', 10.642778, -71.616944, 15.00,
+    FALSE, '06:30:00', '19:00:00', 'operativo'
+),
+(
+    'Lara', 'Iribarren', 'Catedral', 1,
+    'Catedral de Barquisimeto', 10.066667, -69.316667, 566.00,
+    FALSE, '07:30:00', '18:30:00', 'operativo'
+),
+(
+    'Bolívar', 'Angostura del Orinoco', 'Catedral', 1,
+    'Museo de Arte Moderno Jesús Soto', 8.121944, -63.535833, 54.00,
+    FALSE, '09:30:00', '17:00:00', 'operativo'
+),
+(
+    'Nueva Esparta', 'Mariño', 'Porlamar', 1,
+    'Faro de Punta Ballena', 10.996389, -63.776944, 28.00,
+    TRUE, NULL, NULL, 'operativo'
+),
+(
+    'Aragua', 'Girardot', 'Las Delicias', 1,
+    'Parque Nacional Henri Pittier (Estación Rancho Grande)', 10.348889, -67.684444, 1100.00,
+    FALSE, '08:00:00', '16:00:00', 'operativo'
 );
 
 INSERT INTO clasificado_en (
@@ -65,7 +188,29 @@ INSERT INTO clasificado_en (
 ('Distrito Capital', 'Libertador', 'Catedral', 2, 'Arquitectura Religiosa'),
 ('Distrito Capital', 'Libertador', 'Catedral', 2, 'Monumento Histórico'),
 ('Miranda', 'Chacao', 'Chacao', 1, 'Monumento Histórico'),
-('Mérida', 'Libertador', 'El Sagrario', 1, 'Arquitectura Religiosa');
+('Mérida', 'Libertador', 'El Sagrario', 1, 'Arquitectura Religiosa'),
+('Distrito Capital', 'Libertador', 'Altagracia', 1, 'Monumento Histórico'),
+('Distrito Capital', 'Libertador', 'Catedral', 3, 'Monumento Histórico'),
+('Distrito Capital', 'Libertador', 'Catedral', 4, 'Monumento Histórico'),
+('Distrito Capital', 'Libertador', 'Catedral', 4, 'Museo y Galería'),
+('Distrito Capital', 'Libertador', 'Catedral', 5, 'Museo y Galería'),
+('Distrito Capital', 'Libertador', 'Catedral', 6, 'Monumento Histórico'),
+('Distrito Capital', 'Libertador', 'San Agustín', 1, 'Museo y Galería'),
+('Distrito Capital', 'Libertador', 'San Agustín', 2, 'Museo y Galería'),
+('Distrito Capital', 'Libertador', 'San Agustín', 3, 'Parque Natural'),
+('Distrito Capital', 'Libertador', 'El Recreo', 1, 'Parque Natural'),
+('Distrito Capital', 'Libertador', 'San Bernardino', 1, 'Museo y Galería'),
+('Distrito Capital', 'Libertador', 'San Bernardino', 1, 'Monumento Histórico'),
+('Miranda', 'Chacao', 'Chacao', 2, 'Museo y Galería'),
+('Miranda', 'Sucre', 'Petare', 1, 'Monumento Histórico'),
+('Miranda', 'El Hatillo', 'El Hatillo', 1, 'Monumento Histórico'),
+('Mérida', 'Libertador', 'El Sagrario', 2, 'Monumento Histórico'),
+('Carabobo', 'Valencia', 'Catedral', 1, 'Arquitectura Religiosa'),
+('Zulia', 'Maracaibo', 'Bolívar', 1, 'Arquitectura Religiosa'),
+('Lara', 'Iribarren', 'Catedral', 1, 'Arquitectura Religiosa'),
+('Bolívar', 'Angostura del Orinoco', 'Catedral', 1, 'Museo y Galería'),
+('Nueva Esparta', 'Mariño', 'Porlamar', 1, 'Monumento Histórico'),
+('Aragua', 'Girardot', 'Las Delicias', 1, 'Parque Natural');
 
 COMMIT;
 
@@ -85,9 +230,105 @@ INSERT INTO actividad_cultural (
     'Presentación de coros polifónicos en la nave central.',
     '2026-12-18', '2026-12-20',
     'Distrito Capital', 'Libertador', 'Catedral', 2
+),
+(
+    'Jornada de Historia Republicana',
+    'Charla abierta sobre los próceres y el patrimonio cívico en la plaza central.',
+    '2026-12-11', '2026-12-13',
+    'Distrito Capital', 'Libertador', 'Catedral', 1
+),
+(
+    'Ciclo de Música Sacra',
+    'Recital de órgano y música barroca en el recinto catedralicio.',
+    '2026-12-14', '2026-12-16',
+    'Distrito Capital', 'Libertador', 'Catedral', 2
+),
+(
+    'Tarde de Danza Contemporánea',
+    'Muestra de compañías emergentes en la plaza de Altamira.',
+    '2026-12-12', '2026-12-14',
+    'Miranda', 'Chacao', 'Chacao', 1
+),
+(
+    'Ruta de los Templos Andinos',
+    'Visita guiada por la arquitectura religiosa y arte sacro de Mérida.',
+    '2026-12-15', '2026-12-17',
+    'Mérida', 'Libertador', 'El Sagrario', 1
+),
+(
+    'Guardia de Honor y Memoria Histórica',
+    'Recorrido patrimonial por el mausoleo y salas conmemorativas nacionales.',
+    '2026-12-16', '2026-12-19',
+    'Distrito Capital', 'Libertador', 'Altagracia', 1
+),
+(
+    'Sesión de Derecho e Historia Parlamentaria',
+    'Exposición documental sobre la evolución institucional en el Capitolio.',
+    '2026-12-17', '2026-12-18',
+    'Distrito Capital', 'Libertador', 'Catedral', 3
+),
+(
+    'Lectura de Cartas y Crónicas del Libertador',
+    'Actividad literaria y dramatizada en los patios de la Casa Natal.',
+    '2026-12-19', '2026-12-21',
+    'Distrito Capital', 'Libertador', 'Catedral', 4
+),
+(
+    'Exposición de Reliquias y Campañas',
+    'Muestra especial de piezas históricas y cartografía bolivariana.',
+    '2026-12-20', '2026-12-23',
+    'Distrito Capital', 'Libertador', 'Catedral', 5
+),
+(
+    'Temporada de Zarzuela y Ópera',
+    'Funciones líricas y de repertorio clásico en la sala principal del teatro.',
+    '2026-12-21', '2026-12-27',
+    'Distrito Capital', 'Libertador', 'Catedral', 6
+),
+(
+    'Taller de Grabado y Artes Plásticas',
+    'Laboratorio participativo de técnicas gráficas para visitantes.',
+    '2026-12-14', '2026-12-18',
+    'Distrito Capital', 'Libertador', 'San Agustín', 1
+),
+(
+    'Retrospectiva de Arte Moderno Venezolano',
+    'Recorrido curatorial por las colecciones permanentes de la galería.',
+    '2026-12-15', '2026-12-22',
+    'Distrito Capital', 'Libertador', 'San Agustín', 2
+),
+(
+    'Domingo Familiar y Yoga al Aire Libre',
+    'Encuentro recreativo, lectura y bienestar en las áreas verdes del parque.',
+    '2026-12-13', '2026-12-20',
+    'Distrito Capital', 'Libertador', 'San Agustín', 3
+),
+(
+    'Caminata Ecológica y Avistamiento de Aves',
+    'Recorrido ambiental por senderos y lagunas del Parque del Este.',
+    '2026-12-12', '2026-12-19',
+    'Distrito Capital', 'Libertador', 'El Recreo', 1
+),
+(
+    'Concierto de Cámara en la Casona Colonial',
+    'Presentación acústica en los jardines y salones de la Quinta de Anauco.',
+    '2026-12-18', '2026-12-20',
+    'Distrito Capital', 'Libertador', 'San Bernardino', 1
+),
+(
+    'Feria de Diseño y Artesanía Urbana',
+    'Exhibición de creadores locales, cine foro y actividades culturales.',
+    '2026-12-16', '2026-12-20',
+    'Miranda', 'Chacao', 'Chacao', 2
+),
+(
+    'Festival de Tambor y Tradición Mirandina',
+    'Celebración de música tradicional y expresiones populares en el centro histórico.',
+    '2026-12-19', '2026-12-21',
+    'Miranda', 'Sucre', 'Petare', 1
 );
 
--- 8. PUNTOS DE ANCLAJE AR (HU-VA-001)
+-- 8. PUNTOS DE ANCLAJE
 INSERT INTO punto_anclaje (
     nombre_estado, nombre_municipio, nombre_parroquia, id_hito, id_anclaje,
     latitud_anclaje, longitud_anclaje, altitud_suelo,
@@ -102,6 +343,51 @@ INSERT INTO punto_anclaje (
     'Miranda', 'Chacao', 'Chacao', 1, 1,
     10.496050, -66.848815, 885.20,
     180.00, -5.00, 40.00, 15.00, 1.250
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 1, 2,
+    10.506150, -66.914650, 920.25,
+    90.00, 2.50, 30.00, 10.00, 1.100
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 2, 1,
+    10.506320, -66.913840, 922.60,
+    120.00, 0.00, 20.00, 0.00, 1.000
+),
+(
+    'Distrito Capital', 'Libertador', 'Altagracia', 1, 1,
+    10.511400, -66.912210, 955.15,
+    35.00, 4.00, 35.00, 0.00, 1.150
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 3, 1,
+    10.505020, -66.915820, 918.10,
+    270.00, 0.00, 25.00, 5.00, 1.000
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 4, 1,
+    10.504450, -66.912770, 915.05,
+    135.00, -2.00, 18.00, 0.00, 0.950
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 5, 1,
+    10.504175, -66.912490, 915.10,
+    150.00, 0.00, 22.00, 0.00, 1.000
+),
+(
+    'Distrito Capital', 'Libertador', 'Catedral', 6, 1,
+    10.502230, -66.917760, 910.20,
+    310.00, 3.00, 30.00, 12.00, 1.200
+),
+(
+    'Distrito Capital', 'Libertador', 'San Agustín', 1, 1,
+    10.499175, -66.898045, 902.15,
+    75.00, 0.00, 25.00, 0.00, 1.000
+),
+(
+    'Distrito Capital', 'Libertador', 'San Agustín', 2, 1,
+    10.500840, -66.896935, 905.10,
+    60.00, 1.50, 28.00, 0.00, 1.050
 );
 
 

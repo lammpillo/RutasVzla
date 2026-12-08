@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +21,7 @@ public class InstitucionEntePublicoService {
 
     private final UsuarioJuridicoRepository usuarioJuridicoRepo;
     private final InstitucionEntePublicoRepository institucionRepo;
+    private final PasswordEncoder passwordEncoder;
 
     private static final Set<String> NIVELES_VALIDOS = Set.of("nacional", "estadal", "municipal", "parroquial");
 
@@ -39,6 +41,7 @@ public class InstitucionEntePublicoService {
         if (!NIVELES_VALIDOS.contains(inst.getNivelTerritorialComp())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nivel territorial no válido.");
         }
+        inst.setContraseniaUj(passwordEncoder.encode(inst.getContraseniaUj()));
         return institucionRepo.save(inst);
     }
 

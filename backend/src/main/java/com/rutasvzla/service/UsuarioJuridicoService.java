@@ -1,7 +1,7 @@
 package com.rutasvzla.service;
 
-
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 public class UsuarioJuridicoService {
 
     private final UsuarioJuridicoRepository usuarioJuridicoRepo;
+    private final PasswordEncoder passwordEncoder;
 
     @Data @Builder
     public static class SesionUsuarioJuridicoDTO {
@@ -35,7 +36,7 @@ public class UsuarioJuridicoService {
                         HttpStatus.UNAUTHORIZED, "Credenciales inválidas o RIF no registrado."
                 ));
 
-        if (!uj.getContraseniaUj().equals(contrasenia)) {
+        if (!passwordEncoder.matches(contrasenia, uj.getContraseniaUj())) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas.");
         }
 
@@ -53,7 +54,6 @@ public class UsuarioJuridicoService {
                     .build();
         }
 
-        // Respaldo ante violación de participación total (Restricción 30)
         throw new ResponseStatusException(
                 HttpStatus.INTERNAL_SERVER_ERROR,
                 "El usuario jurídico no posee un subtipo especializado válido."
@@ -73,11 +73,11 @@ public class UsuarioJuridicoService {
                         HttpStatus.NOT_FOUND, "Usuario jurídico no encontrado."
                 ));
 
-        if (!uj.getContraseniaUj().equals(contraseniaActual)) {
+        if (!passwordEncoder.matches(contraseniaActual, uj.getContraseniaUj())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "La contraseña actual no coincide.");
         }
 
-        uj.setContraseniaUj(contraseniaNueva);
+        uj.setContraseniaUj(passwordEncoder.encode(contraseniaNueva));
         usuarioJuridicoRepo.save(uj);
     }
 }

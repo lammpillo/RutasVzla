@@ -75,6 +75,24 @@ async function cargarCatalogos() {
     } catch (error) {
         console.error("Error cargando catálogos:", error);
     }
+    poblarCategoriasCheckboxes();
+}
+
+function poblarCategoriasCheckboxes() {
+    const contenedor = document.getElementById('contenedor-categorias');
+    if (!contenedor) return;
+
+    contenedor.innerHTML = listaCategorias.length
+        ? listaCategorias.map((c, i) => `
+            <div class="form-check">
+                <input class="form-check-input chk-categoria" type="checkbox"
+                       value="${c.nombreCategoria}" id="cat-${i}">
+                <label class="form-check-label" for="cat-${i}">
+                    ${c.nombreCategoria}
+                </label>
+            </div>
+        `).join('')
+        : '<span class="text-muted small">No hay categorías registradas. Crea una categoría primero.</span>';
 }
 
 function poblarEstados(estSel = null, munSel = null, parSel = null) {

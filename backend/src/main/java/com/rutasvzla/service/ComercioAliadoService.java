@@ -5,6 +5,7 @@ import java.util.Set;
 
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,6 +22,7 @@ public class ComercioAliadoService {
 
     private final UsuarioJuridicoRepository usuarioJuridicoRepo;
     private final ComercioAliadoRepository comercioRepo;
+    private final PasswordEncoder passwordEncoder;
 
     private static final Set<String> CATEGORIAS_VALIDAS = Set.of(
         "gastronomico", "sanitario", "alquiler_equipos", "artesanal", "hospedaje", "otro"
@@ -52,6 +54,7 @@ public class ComercioAliadoService {
         if (comercio.getCuentaBancariaInst() == null || !comercio.getCuentaBancariaInst().matches("^[0-9]{20}$")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La cuenta bancaria debe tener 20 dígitos.");
         }
+        comercio.setContraseniaUj(passwordEncoder.encode(comercio.getContraseniaUj()));
         return comercioRepo.save(comercio);
     }
 

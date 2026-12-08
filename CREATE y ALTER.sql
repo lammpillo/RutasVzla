@@ -222,8 +222,6 @@ BEFORE UPDATE ON hito
 FOR EACH ROW
 EXECUTE FUNCTION fn_actualizar_fecha_estado_hito();
 
-DROP TRIGGER IF EXISTS trg_fecha_estado_hito ON hito;
-
 --Modulo B: Luis Morales
 
 -- ============================================================================

@@ -60,7 +60,7 @@ async function guardarEstado(e) {
 
 async function eliminarEstado(nombreEncoded) {
     if (!confirm('¿Eliminar este estado? No debe tener municipios asociados.')) return;
-    const res = await api.delete(`/territorio/estados/${nombreEncoded}`);
+    const res = await api.delete(`/estados/${nombreEncoded}`);
     if (res !== null) await cargarTodo();
 }
 
@@ -107,13 +107,13 @@ async function guardarMunicipio(e) {
 
 async function eliminarMunicipio(estEncoded, munEncoded) {
     if (!confirm('¿Eliminar este municipio?')) return;
-    const res = await api.delete(`/territorio/municipios/${estEncoded}/${munEncoded}`);
+    const res = await api.delete(`/municipios/${estEncoded}/${munEncoded}`);
     if (res !== null) await cargarTodo();
 }
 
 // ================= PARROQUIAS =================
 async function cargarParroquias() {
-    const parroquias = await api.get('/territorio/parroquias') || [];
+    const parroquias = await api.get('/parroquias') || [];
     const tbody = document.getElementById('tabla-parroquias');
     tbody.innerHTML = parroquias.map(p => `
         <tr>
@@ -165,6 +165,6 @@ async function guardarParroquia(e) {
 
 async function eliminarParroquia(estEncoded, munEncoded, parEncoded) {
     if (!confirm('¿Eliminar esta parroquia?')) return;
-    const res = await api.delete(`/territorio/parroquias/${estEncoded}/${munEncoded}/${parEncoded}`);
+    const res = await api.delete(`/parroquias/${estEncoded}/${munEncoded}/${parEncoded}`);
     if (res !== null) await cargarParroquias();
 }
