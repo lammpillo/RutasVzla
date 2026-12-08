@@ -151,6 +151,9 @@ async function cargarTabla() {
         listaHitos = [];
     }
     const tbody = document.getElementById('tabla-body');
+    const mostrarAcciones = auth.tienePermiso('hito', 'UPDATE') || auth.tienePermiso('hito', 'DELETE');
+    const thAcciones = tbody?.closest('table')?.querySelector('thead th:last-child');
+    if (thAcciones && !mostrarAcciones) thAcciones.classList.add('d-none');
 
     tbody.innerHTML = listaHitos.map(h => {
         const cats = (h.categorias || []).map(c => `<span class="badge bg-info text-dark me-1">${c.nombreCategoria}</span>`).join('');
@@ -168,7 +171,7 @@ async function cargarTabla() {
             <td>${horario}</td>
             <td>${cats}</td>
             <td><span class="badge bg-secondary">${h.estadoOperativo}</span></td>
-            <td class="text-end text-nowrap">
+            ${mostrarAcciones ? `<td class="text-end text-nowrap">
                 <button class="btn btn-sm btn-outline-primary me-1" data-tabla="hito" data-accion="UPDATE"
                     onclick="abrirModalEditar(${keyArgs})">
                     Editar
@@ -177,7 +180,7 @@ async function cargarTabla() {
                     onclick="eliminarRegistro(${keyArgs})">
                     Eliminar
                 </button>
-            </td>
+            </td>` : ''}
         </tr>`;
     }).join('');
 
@@ -185,6 +188,7 @@ async function cargarTabla() {
 }
 
 function abrirModalCrear() {
+    if (!auth.tienePermiso('hito', 'INSERT')) return;
     if (listaEstados.length === 0 || listaMunicipios.length === 0 || listaParroquias.length === 0) {
         mostrarAlerta('Debe registrar al menos un estado, municipio y parroquia antes de crear un hito.', 'warning');
         return;
@@ -208,6 +212,7 @@ function abrirModalCrear() {
 }
 
 function abrirModalEditar(estEnc, munEnc, parEnc, idHito) {
+    if (!auth.tienePermiso('hito', 'UPDATE')) return;
     const est = decodeURIComponent(estEnc);
     const mun = decodeURIComponent(munEnc);
     const par = decodeURIComponent(parEnc);

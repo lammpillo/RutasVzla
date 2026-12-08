@@ -23,12 +23,17 @@ async function cargarTabla() {
         listaCategorias = [];
     }
     const tbody = document.getElementById('tabla-body');
+    const puedeEditar = auth.tienePermiso('categoria', 'UPDATE');
+    const puedeEliminar = auth.tienePermiso('categoria', 'DELETE');
+    const mostrarAcciones = puedeEditar || puedeEliminar;
+    const thAcciones = tbody?.closest('table')?.querySelector('thead th:last-child');
+    if (thAcciones && !mostrarAcciones) thAcciones.classList.add('d-none');
 
     tbody.innerHTML = listaCategorias.map(c => `
         <tr>
             <td class="fw-semibold">${c.nombreCategoria}</td>
             <td>${c.descripcion}</td>
-            <td class="text-end">
+            ${mostrarAcciones ? `<td class="text-end">
                 <button class="btn btn-sm btn-outline-primary me-1" data-tabla="categoria" data-accion="UPDATE"
                     onclick="abrirModalEditar('${encodeURIComponent(c.nombreCategoria)}')">
                     Editar
@@ -37,7 +42,7 @@ async function cargarTabla() {
                     onclick="eliminarRegistro('${encodeURIComponent(c.nombreCategoria)}')">
                     Eliminar
                 </button>
-            </td>
+            </td>` : ''}
         </tr>
     `).join('');
 
@@ -45,6 +50,7 @@ async function cargarTabla() {
 }
 
 function abrirModalCrear() {
+    if (!auth.tienePermiso('categoria', 'INSERT')) return;
     document.getElementById('modo-edicion').value = 'false';
     document.getElementById('modal-titulo').textContent = 'Nueva Categoría';
     document.getElementById('form-entidad').reset();
@@ -53,6 +59,7 @@ function abrirModalCrear() {
 }
 
 function abrirModalEditar(nombreEncoded) {
+    if (!auth.tienePermiso('categoria', 'UPDATE')) return;
     const nombre = decodeURIComponent(nombreEncoded);
     const cat = listaCategorias.find(c => c.nombreCategoria === nombre);
     if (!cat) return;

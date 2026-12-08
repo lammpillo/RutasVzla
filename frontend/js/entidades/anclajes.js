@@ -60,6 +60,9 @@ async function cargarTabla() {
         listaAnclajes = [];
     }
     const tbody = document.getElementById('tabla-body');
+    const mostrarAcciones = auth.tienePermiso('punto_anclaje', 'UPDATE') || auth.tienePermiso('punto_anclaje', 'DELETE');
+    const thAcciones = tbody?.closest('table')?.querySelector('thead th:last-child');
+    if (thAcciones && !mostrarAcciones) thAcciones.classList.add('d-none');
 
     tbody.innerHTML = listaAnclajes.map(a => {
         const hitoObj = listaHitos.find(h =>
@@ -78,7 +81,7 @@ async function cargarTabla() {
             <td><small>${a.latitudAnclaje}, ${a.longitudAnclaje} (${a.altitudSuelo}m)</small></td>
             <td><small>Az: ${a.azimut}° | Inc: ${a.inclinacion}° | Rot: ${a.rotacion}°</small></td>
             <td><small>${a.radioEfectividad}m / x${a.escalaVisualizacion}</small></td>
-            <td class="text-end text-nowrap">
+            ${mostrarAcciones ? `<td class="text-end text-nowrap">
                 <button class="btn btn-sm btn-outline-primary me-1" data-tabla="punto_anclaje" data-accion="UPDATE"
                     onclick="abrirModalEditar(${keyArgs})">
                     Editar
@@ -87,7 +90,7 @@ async function cargarTabla() {
                     onclick="eliminarRegistro(${keyArgs})">
                     Eliminar
                 </button>
-            </td>
+            </td>` : ''}
         </tr>`;
     }).join('');
 
@@ -95,6 +98,7 @@ async function cargarTabla() {
 }
 
 function abrirModalCrear() {
+    if (!auth.tienePermiso('punto_anclaje', 'INSERT')) return;
     if (listaHitos.length === 0) {
         mostrarAlerta('Debe registrar al menos un hito turístico antes de crear un punto de anclaje AR.', 'warning');
         return;
@@ -109,6 +113,7 @@ function abrirModalCrear() {
 }
 
 function abrirModalEditar(estEnc, munEnc, parEnc, idHito, idAnclaje) {
+    if (!auth.tienePermiso('punto_anclaje', 'UPDATE')) return;
     const est = decodeURIComponent(estEnc);
     const mun = decodeURIComponent(munEnc);
     const par = decodeURIComponent(parEnc);

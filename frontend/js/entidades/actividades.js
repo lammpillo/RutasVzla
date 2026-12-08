@@ -73,6 +73,9 @@ async function cargarTabla() {
         listaActividades = [];
     }
     const tbody = document.getElementById('tabla-body');
+    const mostrarAcciones = auth.tienePermiso('actividad_cultural', 'UPDATE') || auth.tienePermiso('actividad_cultural', 'DELETE');
+    const thAcciones = tbody?.closest('table')?.querySelector('thead th:last-child');
+    if (thAcciones && !mostrarAcciones) thAcciones.classList.add('d-none');
 
     tbody.innerHTML = listaActividades.map(a => {
         const hitoObj = listaHitos.find(h =>
@@ -90,7 +93,7 @@ async function cargarTabla() {
             <td>${nombreHito}</td>
             <td class="text-nowrap">${a.fechaInicio} al ${a.fechaFin}</td>
             <td><small>${a.descripcion}</small></td>
-            <td class="text-end text-nowrap">
+            ${mostrarAcciones ? `<td class="text-end text-nowrap">
                 <button class="btn btn-sm btn-outline-primary me-1" data-tabla="actividad_cultural" data-accion="UPDATE"
                     onclick="abrirModalEditar(${a.idActividad})">
                     Editar
@@ -99,7 +102,7 @@ async function cargarTabla() {
                     onclick="eliminarRegistro(${a.idActividad})">
                     Eliminar
                 </button>
-            </td>
+            </td>` : ''}
         </tr>`;
     }).join('');
 
@@ -107,6 +110,7 @@ async function cargarTabla() {
 }
 
 function abrirModalCrear() {
+    if (!auth.tienePermiso('actividad_cultural', 'INSERT')) return;
     if (listaHitos.length === 0) {
         mostrarAlerta('Debe registrar al menos un hito turístico antes de crear una actividad cultural.', 'warning');
         return;
@@ -119,6 +123,7 @@ function abrirModalCrear() {
 }
 
 function abrirModalEditar(id) {
+    if (!auth.tienePermiso('actividad_cultural', 'UPDATE')) return;
     const act = listaActividades.find(a => a.idActividad === id);
     if (!act) return;
 

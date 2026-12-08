@@ -55,25 +55,37 @@ function esErrorRestriccionFK(error) {
         detalle.includes('409');
 }
 
+function ocultarColumnaAccionesSiSoloLectura(tbody, tabla) {
+    const puedeEditar = auth.tienePermiso(tabla, 'UPDATE');
+    const puedeEliminar = auth.tienePermiso(tabla, 'DELETE');
+    const thAcciones = tbody?.closest('table')?.querySelector('thead th:last-child');
+    if (thAcciones && !puedeEditar && !puedeEliminar) {
+        thAcciones.classList.add('d-none');
+    }
+    return puedeEditar || puedeEliminar;
+}
+
 // ================= ESTADOS =================
 async function cargarEstados() {
     listaEstados = await api.get('/estados') || [];
     const tbody = document.getElementById('tabla-estados');
+    const mostrarAcciones = ocultarColumnaAccionesSiSoloLectura(tbody, 'estado');
     tbody.innerHTML = listaEstados.map(e => `
         <tr>
             <td class="fw-semibold">${e.nombreEstado}</td>
-            <td class="text-end">
+            ${mostrarAcciones ? `<td class="text-end">
                 <button class="btn btn-sm btn-outline-danger" data-tabla="estado" data-accion="DELETE"
                     onclick="eliminarEstado('${encodeURIComponent(e.nombreEstado)}')">
                     Eliminar
                 </button>
-            </td>
+            </td>` : ''}
         </tr>
     `).join('');
     if (window.auth) auth.aplicarPermisosDOM(tbody);
 }
 
 function abrirModalEstado() {
+    if (!auth.tienePermiso('estado', 'INSERT')) return;
     document.getElementById('form-estado').reset();
     modalEstado.show();
 }
@@ -120,22 +132,24 @@ async function eliminarEstado(nombreEncoded) {
 async function cargarMunicipios() {
     listaMunicipios = await api.get('/municipios') || [];
     const tbody = document.getElementById('tabla-municipios');
+    const mostrarAcciones = ocultarColumnaAccionesSiSoloLectura(tbody, 'municipio');
     tbody.innerHTML = listaMunicipios.map(m => `
         <tr>
             <td>${m.id.nombreEstado}</td>
             <td class="fw-semibold">${m.id.nombreMunicipio}</td>
-            <td class="text-end">
+            ${mostrarAcciones ? `<td class="text-end">
                 <button class="btn btn-sm btn-outline-danger" data-tabla="municipio" data-accion="DELETE"
                     onclick="eliminarMunicipio('${encodeURIComponent(m.id.nombreEstado)}', '${encodeURIComponent(m.id.nombreMunicipio)}')">
                     Eliminar
                 </button>
-            </td>
+            </td>` : ''}
         </tr>
     `).join('');
     if (window.auth) auth.aplicarPermisosDOM(tbody);
 }
 
 function abrirModalMunicipio() {
+    if (!auth.tienePermiso('municipio', 'INSERT')) return;
     if (listaEstados.length === 0) {
         mostrarAlerta('Debe registrar al menos un estado antes de crear un municipio.', 'warning');
         return;
@@ -192,17 +206,18 @@ async function eliminarMunicipio(estEncoded, munEncoded) {
 async function cargarParroquias() {
     const parroquias = await api.get('/parroquias') || [];
     const tbody = document.getElementById('tabla-parroquias');
+    const mostrarAcciones = ocultarColumnaAccionesSiSoloLectura(tbody, 'parroquia');
     tbody.innerHTML = parroquias.map(p => `
         <tr>
             <td>${p.id.nombreEstado}</td>
             <td>${p.id.nombreMunicipio}</td>
             <td class="fw-semibold">${p.id.nombreParroquia}</td>
-            <td class="text-end">
+            ${mostrarAcciones ? `<td class="text-end">
                 <button class="btn btn-sm btn-outline-danger" data-tabla="parroquia" data-accion="DELETE"
                     onclick="eliminarParroquia('${encodeURIComponent(p.id.nombreEstado)}', '${encodeURIComponent(p.id.nombreMunicipio)}', '${encodeURIComponent(p.id.nombreParroquia)}')">
                     Eliminar
                 </button>
-            </td>
+            </td>` : ''}
         </tr>
     `).join('');
     if (window.auth) auth.aplicarPermisosDOM(tbody);
@@ -217,6 +232,7 @@ function filtrarMunicipiosSelect(estadoSeleccionado) {
 }
 
 function abrirModalParroquia() {
+    if (!auth.tienePermiso('parroquia', 'INSERT')) return;
     if (listaEstados.length === 0 || listaMunicipios.length === 0) {
         mostrarAlerta('Debe registrar al menos un estado y un municipio antes de crear una parroquia.', 'warning');
         return;

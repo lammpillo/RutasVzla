@@ -46,12 +46,17 @@ document.addEventListener('DOMContentLoaded', () => {
             </a>
         `).join('');
 
+    const esSoloLectura = !auth.tienePermiso('hito', 'INSERT') &&
+        !auth.tienePermiso('estado', 'INSERT') &&
+        !auth.tienePermiso('categoria', 'INSERT');
+
     sidebarContainer.innerHTML = `
         <div class="d-flex flex-column p-3 bg-light border-end" style="width: 260px; min-height: 100vh;">
             <a href="index.html" class="fs-5 fw-bold text-primary mb-2 text-decoration-none">Sistema BD</a>
-            <div class="small text-muted mb-3">
+            <div class="small text-muted mb-2">
                 Usuario: <strong>${sesion.usuario}</strong>
             </div>
+            ${esSoloLectura ? '<div class="mb-3"><span class="badge bg-info text-dark w-100 py-2">Modo Solo Lectura</span></div>' : '<div class="mb-2"></div>'}
             <div class="list-group list-group-flush flex-grow-1 overflow-auto">
                 ${enlacesHtml || '<span class="text-muted small">Sin tablas asignadas</span>'}
             </div>
