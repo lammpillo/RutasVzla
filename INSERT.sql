@@ -721,6 +721,235 @@ COMMIT;
 
 
 
--- Modulo D: Marco Di Mare
 
+-- ============================================================================
+-- Módulo D: Marco Di Mare
+-- Script de datos de prueba (Mínimo 5 registros por entidad)
+-- Prerrequisitos: Hito ('Distrito Capital','Libertador','Catedral',1),
+--                 Ruta (1), Tramo (1,1), Visitante ('pasaporte','DEMO-C-V001'),
+--                 Guía ('DEMO-C-RTN001','DEMO-C-LIC001')
+-- ============================================================================
 
+BEGIN;
+
+-- ============================================================================
+-- 1. USUARIO_JURIDICO (10 registros: 5 Comercios + 5 Instituciones)
+-- ============================================================================
+INSERT INTO usuario_juridico (rif, contrasenia_uj) VALUES
+    ('J-31245890-1', 'Comercio2026*'),
+    ('J-40987123-6', 'Aventura2026*'),
+    ('J-29876543-2', 'Artesania2026*'),
+    ('J-50112233-4', 'Hospedaje2026*'),
+    ('J-30998877-5', 'Sanitario2026*'),
+    ('G-20004512-0', 'Inparques2026*'),
+    ('G-20008934-7', 'Corpotur2026*'),
+    ('G-20001122-3', 'Alcaldia2026*'),
+    ('G-20005566-8', 'Patrimonio2026*'),
+    ('G-20007788-9', 'ProtCivil2026*');
+
+-- ============================================================================
+-- 2. COMERCIO_ALIADO (5 registros — Subtipo ISA)
+-- ============================================================================
+INSERT INTO comercio_aliado (
+    rif,
+    razon_social,
+    categoria_comercial,
+    aforo_personas,
+    numero_permiso_sanitario,
+    hora_apertura_com,
+    hora_cierre_com,
+    cuenta_bancaria_inst
+) VALUES
+    ('J-31245890-1', 'Posada y Café El Ávila C.A.', 'gastronomico', 65, 'MS-DC-2026-00412', TIME '08:00:00', TIME '21:00:00', '01020552210000123456'),
+    ('J-40987123-6', 'Ecoturismo Los Roques y Aventura S.R.L.', 'alquiler_equipos', 30, 'MS-DC-2026-00889', TIME '07:30:00', TIME '18:30:00', '01340946380000654321'),
+    ('J-29876543-2', 'Artesanías Tierra de Gracia C.A.', 'artesanal', 40, 'MS-DC-2026-01104', TIME '09:00:00', TIME '19:00:00', '01050080110000789012'),
+    ('J-50112233-4', 'Hotel Boutique Colonial Caracas C.A.', 'hospedaje', 90, 'MS-DC-2026-01455', TIME '00:00:00', TIME '23:59:00', '01080234560000345678'),
+    ('J-30998877-5', 'Asistencia Médica Ruta Segura C.A.', 'sanitario', 25, 'MS-DC-2026-01920', TIME '06:30:00', TIME '20:00:00', '01140165780000901234');
+
+-- ============================================================================
+-- 3. INSTITUCION_ENTE_PUBLICO (5 registros — Subtipo ISA)
+-- ============================================================================
+INSERT INTO institucion_ente_publico (
+    rif,
+    denom_oficial,
+    nivel_territorial_comp,
+    nombre_func_enlace,
+    decreto_adscrip_patrim
+) VALUES
+    ('G-20004512-0', 'Instituto Nacional de Parques (INPARQUES)', 'nacional', 'Ing. Carlos Mendoza', 'Decreto Nro. 4.112 — Gaceta Oficial 41.820'),
+    ('G-20008934-7', 'Corporación de Turismo del Distrito Capital', 'estadal', 'Lcda. Mariana Briceño', 'Decreto Estadal Nro. 018-2025'),
+    ('G-20001122-3', 'Alcaldía del Municipio Bolivariano Libertador', 'municipal', 'Arq. Roberto Salazar', 'Ordenanza Patrimonial Nro. 042-2024'),
+    ('G-20005566-8', 'Instituto del Patrimonio Cultural (IPC)', 'nacional', 'Dra. Elena Villalobos', 'Ley de Protección y Defensa del Patrimonio'),
+    ('G-20007788-9', 'Protección Civil y Administración de Desastres D.C.', 'estadal', 'Cmdte. Luis Pérez', 'Resolución Ministerial Nro. 109-2025');
+
+-- ============================================================================
+-- 4. EXPERIENCIA_PROMOCIONAL (5 registros)
+-- ============================================================================
+INSERT INTO experiencia_promocional (
+    titulo,
+    fecha_activacion,
+    fecha_vencimiento,
+    descripcion,
+    precio_total,
+    cupo_maximo,
+    porcentaje_descuento,
+    codigo_promocional,
+    rif_comercio,
+    razon_social_comercio,
+    id_ruta,
+    numero_rtn_guia,
+    codigo_licencia_guia
+) VALUES
+    (
+        'Ruta Gastronómica Casco Histórico',
+        (CURRENT_DATE - INTERVAL '5 days')::DATE,
+        (CURRENT_DATE + INTERVAL '25 days')::DATE,
+        'Recorrido guiado por plazas patrimoniales con degustación de platos mantuanos.',
+        45.00, 20, 20.00, 'CASCO20',
+        'J-31245890-1', 'Posada y Café El Ávila C.A.',
+        1, 'DEMO-C-RTN001', 'DEMO-C-LIC001'
+    ),
+    (
+        'Expedición Fotográfica y Alquiler de Equipos',
+        (CURRENT_DATE - INTERVAL '4 days')::DATE,
+        (CURRENT_DATE + INTERVAL '40 days')::DATE,
+        'Préstamo de binoculares y kits de senderismo con acompañamiento certificado.',
+        60.00, 10, 15.00, 'ECO15',
+        'J-40987123-6', 'Ecoturismo Los Roques y Aventura S.R.L.',
+        1, 'DEMO-C-RTN001', 'DEMO-C-LIC001'
+    ),
+    (
+        'Taller de Cerámica y Tejido Tradicional',
+        (CURRENT_DATE - INTERVAL '3 days')::DATE,
+        (CURRENT_DATE + INTERVAL '30 days')::DATE,
+        'Experiencia práctica con maestros artesanos locales e incluye pieza elaborada.',
+        30.00, 12, 25.00, 'ARTE25',
+        'J-29876543-2', 'Artesanías Tierra de Gracia C.A.',
+        1, 'DEMO-C-RTN001', 'DEMO-C-LIC001'
+    ),
+    (
+        'Noche Patrimonial con Desayuno Criollo',
+        (CURRENT_DATE - INTERVAL '2 days')::DATE,
+        (CURRENT_DATE + INTERVAL '35 days')::DATE,
+        'Alojamiento en casona restaurada del centro histórico con desayuno típico.',
+        110.00, 8, 30.00, 'HOTEL30',
+        'J-50112233-4', 'Hotel Boutique Colonial Caracas C.A.',
+        1, 'DEMO-C-RTN001', 'DEMO-C-LIC001'
+    ),
+    (
+        'Chequeo Preventivo y Kit de Hidratación',
+        (CURRENT_DATE - INTERVAL '1 day')::DATE,
+        (CURRENT_DATE + INTERVAL '20 days')::DATE,
+        'Evaluación de signos vitales y kit de hidratación previo a rutas de montaña.',
+        20.00, 25, 50.00, NULL,
+        'J-30998877-5', 'Asistencia Médica Ruta Segura C.A.',
+        1, 'DEMO-C-RTN001', 'DEMO-C-LIC001'
+    );
+
+-- ============================================================================
+-- 5. EXPERIENCIA_PROMOCIONAL_HITO (5 registros — Relación M:N)
+-- ============================================================================
+INSERT INTO experiencia_promocional_hito (
+    titulo_experiencia,
+    fecha_activacion,
+    nombre_estado,
+    nombre_municipio,
+    nombre_parroquia,
+    id_hito
+) VALUES
+    ('Ruta Gastronómica Casco Histórico', (CURRENT_DATE - INTERVAL '5 days')::DATE, 'Distrito Capital', 'Libertador', 'Catedral', 1),
+    ('Expedición Fotográfica y Alquiler de Equipos', (CURRENT_DATE - INTERVAL '4 days')::DATE, 'Distrito Capital', 'Libertador', 'Catedral', 1),
+    ('Taller de Cerámica y Tejido Tradicional', (CURRENT_DATE - INTERVAL '3 days')::DATE, 'Distrito Capital', 'Libertador', 'Catedral', 1),
+    ('Noche Patrimonial con Desayuno Criollo', (CURRENT_DATE - INTERVAL '2 days')::DATE, 'Distrito Capital', 'Libertador', 'Catedral', 1),
+    ('Chequeo Preventivo y Kit de Hidratación', (CURRENT_DATE - INTERVAL '1 day')::DATE, 'Distrito Capital', 'Libertador', 'Catedral', 1);
+
+-- ============================================================================
+-- 6. REPORTE_INCIDENCIA (6 registros: 4 Activas + 2 Preliminares)
+-- ============================================================================
+
+-- 6.1 Crítica Activa en Tramo Vial (con prórroga)
+INSERT INTO reporte_incidencia (
+    nivel_severidad, estado_reporte, narrativa_evento,
+    fecha_hora_deteccion, fecha_estimada_solucion, motivo_prorroga,
+    id_via, id_tramo, rif_inst_reporta, rif_inst_valida
+) VALUES (
+    'critico', 'activo',
+    'Deslizamiento de tierra bloquea el canal derecho de acceso al sector mirador.',
+    CURRENT_TIMESTAMP - INTERVAL '8 hours',
+    CURRENT_TIMESTAMP + INTERVAL '3 days',
+    'Maquinaria pesada en sitio; se extienden labores de despeje por lluvias.',
+    1, 1, 'G-20004512-0', 'G-20004512-0'
+);
+
+-- 6.2 Crítica Activa en Hito Turístico
+INSERT INTO reporte_incidencia (
+    nivel_severidad, estado_reporte, narrativa_evento,
+    fecha_hora_deteccion, fecha_estimada_solucion,
+    nombre_estado_hito, nombre_municipio_hito, nombre_parroquia_hito, id_hito,
+    rif_inst_reporta, rif_inst_valida
+) VALUES (
+    'critico', 'activo',
+    'Desprendimiento parcial de cornisa en fachada norte; perímetro acordonado.',
+    CURRENT_TIMESTAMP - INTERVAL '5 hours',
+    CURRENT_TIMESTAMP + INTERVAL '4 days',
+    'Distrito Capital', 'Libertador', 'Catedral', 1,
+    'G-20005566-8', 'G-20007788-9'
+);
+
+-- 6.3 Media Activa en Hito Turístico (reportada por visitante y validada)
+INSERT INTO reporte_incidencia (
+    nivel_severidad, estado_reporte, narrativa_evento,
+    fecha_hora_deteccion, fecha_estimada_solucion,
+    nombre_estado_hito, nombre_municipio_hito, nombre_parroquia_hito, id_hito,
+    tipo_doc_visitante, numero_doc_visitante, rif_inst_valida
+) VALUES (
+    'medio', 'activo',
+    'Señalética interpretativa deteriorada en la entrada principal del monumento.',
+    CURRENT_TIMESTAMP - INTERVAL '1 day',
+    CURRENT_TIMESTAMP + INTERVAL '7 days',
+    'Distrito Capital', 'Libertador', 'Catedral', 1,
+    'pasaporte', 'DEMO-C-V001', 'G-20008934-7'
+);
+
+-- 6.4 Baja Activa en Tramo Vial (reportada por guía y validada)
+INSERT INTO reporte_incidencia (
+    nivel_severidad, estado_reporte, narrativa_evento,
+    fecha_hora_deteccion, fecha_estimada_solucion,
+    id_via, id_tramo, numero_rtn_guia, codigo_licencia_guia, rif_inst_valida
+) VALUES (
+    'bajo', 'activo',
+    'Luminaria intermitente en el tramo peatonal nocturno; transitable con precaución.',
+    CURRENT_TIMESTAMP - INTERVAL '12 hours',
+    CURRENT_TIMESTAMP + INTERVAL '10 days',
+    1, 1, 'DEMO-C-RTN001', 'DEMO-C-LIC001', 'G-20001122-3'
+);
+
+-- 6.5 Media Preliminar en Hito Turístico (pendiente por confirmar en UI)
+INSERT INTO reporte_incidencia (
+    nivel_severidad, estado_reporte, narrativa_evento,
+    fecha_hora_deteccion, fecha_estimada_solucion,
+    nombre_estado_hito, nombre_municipio_hito, nombre_parroquia_hito, id_hito,
+    tipo_doc_visitante, numero_doc_visitante
+) VALUES (
+    'medio', 'preliminar',
+    'Acumulación de agua pluvial en patio central tras precipitaciones.',
+    CURRENT_TIMESTAMP - INTERVAL '2 hours',
+    CURRENT_TIMESTAMP + INTERVAL '2 days',
+    'Distrito Capital', 'Libertador', 'Catedral', 1,
+    'pasaporte', 'DEMO-C-V001'
+);
+
+-- 6.6 Baja Preliminar en Tramo Vial (pendiente por confirmar en UI)
+INSERT INTO reporte_incidencia (
+    nivel_severidad, estado_reporte, narrativa_evento,
+    fecha_hora_deteccion, fecha_estimada_solucion,
+    id_via, id_tramo, numero_rtn_guia, codigo_licencia_guia
+) VALUES (
+    'bajo', 'preliminar',
+    'Rama caída sobre el borde del sendero sin obstruir el paso peatonal.',
+    CURRENT_TIMESTAMP - INTERVAL '1 hour',
+    CURRENT_TIMESTAMP + INTERVAL '1 day',
+    1, 1, 'DEMO-C-RTN001', 'DEMO-C-LIC001'
+);
+
+COMMIT;
