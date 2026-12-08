@@ -1,7 +1,7 @@
 const campo = (id) => document.getElementById(id);
 const selectorHito = campo('hito');
 const emitir = campo('emitir');
-const botones = [...document.querySelectorAll('form button')];
+const botones = [...document.querySelectorAll('form:not(#form-reporte) button')];
 
 const formatoFecha = new Intl.DateTimeFormat('es-VE', {
     dateStyle: 'medium',
@@ -221,3 +221,76 @@ alEnviar('form-canje', (headers) => {
 }, 'Credencial canjeada.');
 
 cargarHitos();
+
+const formularioReporte = campo('form-reporte');
+const exportarReporte = campo('exportar-reporte');
+const estadoReporte = campo('estado-reporte');
+const detalleReporte = campo('detalle-reporte');
+const formatoMonto = new Intl.NumberFormat('es-VE', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+});
+let reporteConsultado;
+
+formularioReporte.addEventListener('input', () => {
+    reporteConsultado = undefined;
+    exportarReporte.disabled = true;
+    detalleReporte.hidden = true;
+    estadoReporte.textContent = '';
+});
+
+formularioReporte.addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    const filtroMes = campo('reporte-mes');
+    const filtroEstado = campo('reporte-estado');
+    const consultar = formularioReporte.querySelector('button[type="submit"]');
+    const filtros = new URLSearchParams();
+    if (filtroMes.value) filtros.set('mes', filtroMes.value);
+    if (filtroEstado.value) filtros.set('estado', filtroEstado.value);
+
+    reporteConsultado = undefined;
+    detalleReporte.hidden = true;
+    consultar.disabled = filtroMes.disabled = filtroEstado.disabled = exportarReporte.disabled = true;
+    estadoReporte.textContent = 'Consultando…';
+    try {
+        const reporte = await solicitar(`/reportes/uso-credenciales?${filtros}`, {
+            headers: encabezadosDeAcceso()
+        });
+        if (!reporte.filas.length) {
+            estadoReporte.textContent = 'No hay credenciales para los filtros seleccionados.';
+            return;
+        }
+
+        const filas = reporte.filas.map((fila) => ({
+            ...fila,
+            totalAbonado: formatoMonto.format(fila.totalAbonado)
+        }));
+        const tabla = campo('filas-reporte');
+        tabla.replaceChildren();
+        for (const fila of filas) {
+            const renglon = tabla.insertRow();
+            for (const valor of [fila.mes, fila.estado, fila.cantidadCredenciales,
+                fila.totalAbonado, fila.beneficiosConsumidos]) {
+                renglon.insertCell().textContent = valor;
+            }
+        }
+        const tasa = formatoMonto.format(reporte.tasaPromedioCanjePorVisitante);
+        estadoReporte.textContent = `Tasa promedio de canje por visitante en el período: ${tasa} %`;
+        detalleReporte.hidden = false;
+        reporteConsultado = {
+            filas, tasa, mes: filtroMes.value || 'Todos', estado: filtroEstado.value || 'Todos'
+        };
+        exportarReporte.disabled = false;
+    } catch (error) {
+        estadoReporte.textContent = error.estado === 400
+            ? 'Verifica el mes y el estado seleccionados.'
+            : explicarError(error);
+    } finally {
+        consultar.disabled = filtroMes.disabled = filtroEstado.disabled = false;
+    }
+});
+
+exportarReporte.addEventListener('click', () => {
+    if (reporteConsultado) {
+        api.generarReporte('reporte-uso-credenciales', reporteConsultado);
+    }
+});

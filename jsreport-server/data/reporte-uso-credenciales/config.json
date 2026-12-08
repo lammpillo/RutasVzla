@@ -1,0 +1,8 @@
+{
+    "name": "reporte-uso-credenciales",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "usoCredC01",
+    "_id": "usoCredencialesTpl01",
+    "$entitySet": "templates"
+}

@@ -31,7 +31,8 @@ public class SecurityConfig {
                         "/api/visitas-hito/**",
                         "/api/resenas/**",
                         "/api/resenas/**",
-                        "/api/credenciales/**"
+                        "/api/credenciales/**",
+                        "/api/reportes/uso-credenciales"
                 )
                 .cors(Customizer.withDefaults())
                 .csrf(Customizer.withDefaults())

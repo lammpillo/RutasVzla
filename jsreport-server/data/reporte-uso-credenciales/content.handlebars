@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Uso de credenciales digitales</title>
+    <style>
+        body { font: 14px Arial, sans-serif; margin: 30px; color: #1e293b; }
+        h1 { font-size: 22px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 8px; border: 1px solid #cbd5e1; text-align: left; }
+        thead { display: table-header-group; }
+        tr { break-inside: avoid; }
+    </style>
+</head>
+<body>
+    <h1>Uso de credenciales digitales</h1>
+    <p>Mes programado en Venezuela — {{mes}} · Estado del pase — {{estado}}</p>
+    <p>Tasa promedio de canje por visitante en el período — <strong>{{tasa}} %</strong></p>
+    <table>
+        <thead><tr>
+            <th>Mes</th><th>Estado</th><th>Credenciales</th><th>Total abonado</th><th>Beneficios consumidos</th>
+        </tr></thead>
+        <tbody>
+        {{#each filas}}
+            <tr>
+                <td>{{mes}}</td><td>{{estado}}</td><td>{{cantidadCredenciales}}</td>
+                <td>{{totalAbonado}}</td><td>{{beneficiosConsumidos}}</td>
+            </tr>
+        {{/each}}
+        </tbody>
+    </table>
+</body>
+</html>
