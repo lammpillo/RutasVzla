@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import com.rutasvzla.service.CredencialDigitalService.CanjeComercio;
 
 @RestController
 @RequestMapping("/api/credenciales")
@@ -38,5 +39,11 @@ public class CredencialDigitalController {
     @PostMapping("/{codigo}/canje")
     public Credencial canjear(@PathVariable String codigo, @RequestBody CanjeGuia datos) {
         return servicio.canjear(codigo, datos);
+    }
+
+    @PostMapping("/{codigo}/canje-comercio")
+    public Credencial canjearPorComercio(
+            @PathVariable String codigo, @RequestBody CanjeComercio datos) {
+        return servicio.canjearPorComercio(codigo, datos);
     }
 }

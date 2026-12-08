@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.sql.Types;
 
 @Service
 public class CredencialDigitalService {
@@ -81,12 +82,29 @@ public class CredencialDigitalService {
                     "Indica el RTN y el código de licencia del guía.");
         }
 
+        return ejecutarCanje(codigo, null, null,
+                datos.numeroRtnGuia(), datos.codigoLicenciaGuia());
+    }
+
+    @Transactional
+    public Credencial canjearPorComercio(String codigo, CanjeComercio datos) {
+        if (vacio(datos.rif()) || vacio(datos.razonSocial())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Indica el RIF y la razón social del comercio.");
+        }
+
+        return ejecutarCanje(codigo, datos.rif().trim(), datos.razonSocial().trim(),
+                null, null);
+    }
+
+    private Credencial ejecutarCanje(String codigo, String rif, String razonSocial,
+                                     String rtn, String licencia) {
         String estado = jdbc.sql("""
-                SELECT estado_pase
-                FROM credencial_digital
-                WHERE codigo_verificacion = :codigo
-                FOR UPDATE
-                """)
+            SELECT estado_pase
+            FROM credencial_digital
+            WHERE codigo_verificacion = :codigo
+            FOR UPDATE
+            """)
                 .param("codigo", codigo)
                 .query(String.class)
                 .optional()
@@ -100,20 +118,20 @@ public class CredencialDigitalService {
 
         try {
             jdbc.sql("""
-                    SELECT fn_canjear_credencial(
-                        :codigo, CAST(NULL AS text), CAST(NULL AS text), :rtn, :licencia
-                    )
-                    """)
+                SELECT fn_canjear_credencial(:codigo, :rif, :razonSocial, :rtn, :licencia)
+                """)
                     .param("codigo", codigo)
-                    .param("rtn", datos.numeroRtnGuia())
-                    .param("licencia", datos.codigoLicenciaGuia())
+                    .param("rif", rif, Types.VARCHAR)
+                    .param("razonSocial", razonSocial, Types.VARCHAR)
+                    .param("rtn", rtn, Types.VARCHAR)
+                    .param("licencia", licencia, Types.VARCHAR)
                     .query(OffsetDateTime.class)
                     .single();
 
             return consultar(codigo);
         } catch (DataAccessException ex) {
             throw traducirError(ex,
-                    "Verifica el guía, la fecha programada y el horario del hito.");
+                    "Verifica el validador, la fecha programada y el horario del hito.");
         }
     }
 
@@ -137,6 +155,8 @@ public class CredencialDigitalService {
     ) {}
 
     public record CanjeGuia(String numeroRtnGuia, String codigoLicenciaGuia) {}
+
+    public record CanjeComercio(String rif, String razonSocial) {}
 
     public record Credencial(
             String codigoVerificacion, String estadoPase, OffsetDateTime fechaHoraProgram,

@@ -68,7 +68,7 @@ async function enviar(ruta, datos, headers) {
 
 function explicarError(error) {
     switch (error.estado) {
-        case 400: return 'Verifica el visitante, el hito y su horario. Para el canje, verifica también el guía y la fecha programada.';
+        case 400: return 'Verifica el visitante, el hito y su horario. Para el canje, verifica también los datos del validador y la fecha programada.';
         case 401: return 'Verifica el usuario y la contraseña.';
         case 403: return 'Acceso denegado. Verifica el usuario ADMIN de la prueba local.';
         case 404: return 'No se encontró el registro solicitado.';
@@ -83,6 +83,17 @@ function actualizarBotones() {
     }
     emitir.disabled = operacionEnCurso || hitos.length === 0;
 }
+
+alEnviar('form-canje-comercio', (headers) => {
+    const rif = texto('rif-comercio');
+    const razonSocial = texto('razon-comercio');
+
+    if (!rif || !razonSocial) {
+        throw new Error('Indica el RIF y la razón social del comercio.');
+    }
+
+    return enviar(`${rutaCredencial()}/canje-comercio`, { rif, razonSocial }, headers);
+}, 'Credencial canjeada por comercio.');
 
 async function cargarHitos() {
     try {
@@ -131,6 +142,13 @@ function mostrarCredencial(credencial) {
     if (credencial.numeroRtnGuiaValida) {
         datos.push(['Guía validador', `${credencial.numeroRtnGuiaValida} / ${credencial.codigoLicenciaGuiaValida}`]);
     }
+
+    if (credencial.rifComercioValida) {
+    datos.push([
+        'Comercio validador',
+        `${credencial.razonSocialComercioValida} (${credencial.rifComercioValida})`
+    ]);
+}
 
     const detalle = campo('detalle');
     detalle.replaceChildren();
