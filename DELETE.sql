@@ -1,3 +1,15 @@
+
+-- ============================================================================
+-- 1. MÓDULO D (Parte 1: Operaciones que dependen de Módulos A, B, C y UJ)
+-- ============================================================================
+BEGIN;
+
+DELETE FROM reporte_incidencia;
+DELETE FROM experiencia_promocional_hito;
+DELETE FROM experiencia_promocional;
+
+COMMIT;
+
 -- Modulo C: Juan Sanchez
 -- Limpieza de los datos ficticios de la carga de prueba.
 -- Ejecutar antes de eliminar los hitos y las rutas.
@@ -50,6 +62,15 @@ WHERE (numero_rtn, codigo_licencia) = ('DEMO-C-RTN001', 'DEMO-C-LIC001');
 
 DELETE FROM visitante
 WHERE (tipo_doc, numero_doc) = ('pasaporte', 'DEMO-C-V001');
+
+COMMIT;
+
+--Modulo D parte2: comercio aliado, institucion ente publico y usuario juridico
+DELETE FROM comercio_aliado;
+DELETE FROM institucion_ente_publico;
+DELETE FROM usuario_juridico;
+
+SELECT setval(pg_get_serial_sequence('reporte_incidencia', 'numero_reporte'), 1, false);
 
 COMMIT;
 
@@ -128,10 +149,4 @@ DELETE FROM categoria;
 DELETE FROM parroquia;
 DELETE FROM municipio;
 DELETE FROM estado;
-
-
-
-
--- Modulo D: Marco Di Mare
-
 
