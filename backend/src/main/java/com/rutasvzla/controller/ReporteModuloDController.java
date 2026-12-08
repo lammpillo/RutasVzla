@@ -1,10 +1,14 @@
 package com.rutasvzla.controller;
 
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @RestController
@@ -12,11 +16,28 @@ import java.util.*;
 @CrossOrigin(origins = "*")
 public class ReporteModuloDController {
 
-    @PersistenceContext
-    private EntityManager entityManager;
+    private static final ZoneId ZONA_VENEZUELA = ZoneId.of("America/Caracas");
+    private static final Set<String> SEVERIDADES = Set.of("critico", "medio", "bajo");
+    private static final DateTimeFormatter FMT_EMISION =
+            DateTimeFormatter.ofPattern("dd/MM/yyyy hh:mm a", Locale.US);
+
+    private final EntityManager entityManager;
+
+    public ReporteModuloDController(EntityManager entityManager) {
+        this.entityManager = entityManager;
+    }
+
+    public record ReporteMetaDTO(
+            String codigo,
+            String enteSolicitante,
+            String fechaEmision,
+            String alcance,
+            String usuarioGenerador,
+            String filtroAplicado
+    ) {}
 
     // =========================================================================
-    // DTOs REPORTE 1: RENDIMIENTO DE EXPERIENCIAS PROMOCIONALES (HU-RPT-004)
+    // REPORTE 1: RENDIMIENTO DE EXPERIENCIAS PROMOCIONALES (HU-RPT-004)
     // =========================================================================
     public record PromocionHitoItemDTO(
             String titulo,
@@ -48,6 +69,7 @@ public class ReporteModuloDController {
     ) {}
 
     public record ReporteRendimientoResponse(
+            ReporteMetaDTO meta,
             KpisPromocionesDTO kpis,
             List<ComercioPromocionGrupoDTO> comercios
     ) {}
@@ -93,7 +115,8 @@ public class ReporteModuloDController {
         """);
 
         Map<String, Object> params = new HashMap<>();
-        if (rifComercio != null && !rifComercio.isBlank()) {
+        boolean tieneFiltro = rifComercio != null && !rifComercio.isBlank();
+        if (tieneFiltro) {
             sql.append(" AND c.rif = :rifComercio ");
             params.put("rifComercio", rifComercio.trim());
         }
@@ -176,11 +199,21 @@ public class ReporteModuloDController {
                 String.format(Locale.US, "%.2f%%", pctGlobal)
         );
 
-        return new ReporteRendimientoResponse(kpis, grupos);
+        String fechaEmisionVenezuela = ZonedDateTime.now(ZONA_VENEZUELA).format(FMT_EMISION);
+        ReporteMetaDTO meta = new ReporteMetaDTO(
+                "RPT-MOD-D-01",
+                tieneFiltro ? "Comercio Aliado (" + rifComercio.trim() + ")" : "Ministerio del Poder Popular para el Turismo / Red de Comercios",
+                fechaEmisionVenezuela,
+                "Módulo D — Experiencias Promocionales (HU-RPT-004)",
+                "Sistema Rutas VZLA",
+                tieneFiltro ? "RIF Comercio Aliado = " + rifComercio.trim() : "Todos los Comercios Aliados registrados"
+        );
+
+        return new ReporteRendimientoResponse(meta, kpis, grupos);
     }
 
     // =========================================================================
-    // DTOs REPORTE 2: INCIDENCIAS ACTIVAS POR NIVEL DE SEVERIDAD (REQ-D-02)
+    // REPORTE 2: INCIDENCIAS ACTIVAS POR NIVEL DE SEVERIDAD (REQ-D-02)
     // =========================================================================
     public record IncidenciaItemDTO(
             int numeroReporte,
@@ -208,6 +241,7 @@ public class ReporteModuloDController {
     ) {}
 
     public record ReporteIncidenciasResponse(
+            ReporteMetaDTO meta,
             KpisIncidenciasDTO kpis,
             List<SeveridadGrupoDTO> grupos
     ) {}
@@ -215,6 +249,14 @@ public class ReporteModuloDController {
     @GetMapping("/incidencias-activas")
     public ReporteIncidenciasResponse reporteIncidenciasActivas(
             @RequestParam(required = false) String severidad) {
+
+        String sevNormalizada = (severidad != null && !severidad.isBlank())
+                ? severidad.trim().toLowerCase()
+                : null;
+
+        if (sevNormalizada != null && !SEVERIDADES.contains(sevNormalizada)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nivel de severidad inválido.");
+        }
 
         StringBuilder sql = new StringBuilder("""
             SELECT
@@ -245,9 +287,9 @@ public class ReporteModuloDController {
         """);
 
         Map<String, Object> params = new HashMap<>();
-        if (severidad != null && !severidad.isBlank()) {
+        if (sevNormalizada != null) {
             sql.append(" AND r.nivel_severidad = :severidad ");
-            params.put("severidad", severidad.trim().toLowerCase());
+            params.put("severidad", sevNormalizada);
         }
 
         sql.append("""
@@ -315,6 +357,19 @@ public class ReporteModuloDController {
         }
 
         KpisIncidenciasDTO kpis = new KpisIncidenciasDTO(totalActivas, totalCriticas, totalMedias, totalBajas);
-        return new ReporteIncidenciasResponse(kpis, grupos);
+
+        String fechaEmisionVenezuela = ZonedDateTime.now(ZONA_VENEZUELA).format(FMT_EMISION);
+        ReporteMetaDTO meta = new ReporteMetaDTO(
+                "RPT-MOD-D-02",
+                "Instituciones Públicas y Entes de Control Territorial",
+                fechaEmisionVenezuela,
+                "Módulo D — Gestión de Incidencias y Alertas (REQ-D-02)",
+                "Sistema Rutas VZLA",
+                sevNormalizada != null
+                        ? "Nivel de Severidad = " + sevNormalizada.toUpperCase()
+                        : "Todas las severidades activas vigentes"
+        );
+
+        return new ReporteIncidenciasResponse(meta, kpis, grupos);
     }
 }
