@@ -4,10 +4,11 @@ let listaAnclajes = [];
 let listaHitos = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
-    modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    const modalEl = document.getElementById('modal-formulario');
+    if (modalEl) modalFormulario = new bootstrap.Modal(modalEl);
 
-    document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
-    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('form-entidad')?.addEventListener('submit', guardarRegistro);
     document.getElementById('btn-reporte')?.addEventListener('click', () => {
         api.generarReporte(PLANTILLA_REPORTE, listaAnclajes);
     });
@@ -16,8 +17,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     await cargarTabla();
 });
 
+function mostrarAlerta(mensaje, tipo = 'danger') {
+    const alerta = document.getElementById('alerta-estado');
+    const texto = document.getElementById('alerta-mensaje');
+    if (!alerta || !texto) {
+        alert(mensaje);
+        return;
+    }
+    texto.textContent = mensaje;
+    alerta.className = `alert alert-${tipo} alert-dismissible fade show`;
+}
+
+function ocultarAlerta() {
+    const alerta = document.getElementById('alerta-estado');
+    if (alerta) alerta.classList.add('d-none');
+}
+
 async function cargarHitosSelect() {
-    listaHitos = await api.get('/hitos') || [];
+    try {
+        listaHitos = await api.get('/hitos') || [];
+    } catch (error) {
+        mostrarAlerta(error.message || 'Error al cargar la lista de hitos.', 'danger');
+        listaHitos = [];
+    }
     const sel = document.getElementById('campo-hito');
     sel.innerHTML = listaHitos.map(h => {
         const val = JSON.stringify({
@@ -31,7 +53,12 @@ async function cargarHitosSelect() {
 }
 
 async function cargarTabla() {
-    listaAnclajes = await api.get('/anclajes') || [];
+    try {
+        listaAnclajes = await api.get('/anclajes') || [];
+    } catch (error) {
+        mostrarAlerta(error.message || 'Error al cargar los puntos de anclaje AR.', 'danger');
+        listaAnclajes = [];
+    }
     const tbody = document.getElementById('tabla-body');
 
     tbody.innerHTML = listaAnclajes.map(a => {
@@ -68,6 +95,10 @@ async function cargarTabla() {
 }
 
 function abrirModalCrear() {
+    if (listaHitos.length === 0) {
+        mostrarAlerta('Debe registrar al menos un hito turístico antes de crear un punto de anclaje AR.', 'warning');
+        return;
+    }
     document.getElementById('modo-edicion').value = 'false';
     document.getElementById('modal-titulo').textContent = 'Nuevo Punto de Anclaje AR';
     document.getElementById('form-entidad').reset();
@@ -111,9 +142,60 @@ function abrirModalEditar(estEnc, munEnc, parEnc, idHito, idAnclaje) {
 
 async function guardarRegistro(e) {
     e.preventDefault();
+    ocultarAlerta();
     const esEdicion = document.getElementById('modo-edicion').value === 'true';
-    const hitoRef = JSON.parse(document.getElementById('campo-hito').value);
+    const hitoVal = document.getElementById('campo-hito').value;
+    if (!hitoVal) {
+        mostrarAlerta('Debe seleccionar un hito asociado.', 'warning');
+        return;
+    }
+    const hitoRef = JSON.parse(hitoVal);
     const idAnclaje = parseInt(document.getElementById('campo-id-anclaje').value, 10);
+    const latitud = parseFloat(document.getElementById('campo-latitud').value);
+    const longitud = parseFloat(document.getElementById('campo-longitud').value);
+    const altitud = parseFloat(document.getElementById('campo-altitud').value);
+    const azimut = parseFloat(document.getElementById('campo-azimut').value);
+    const inclinacion = parseFloat(document.getElementById('campo-inclinacion').value);
+    const rotacion = parseFloat(document.getElementById('campo-rotacion').value);
+    const radio = parseFloat(document.getElementById('campo-radio').value);
+    const escala = parseFloat(document.getElementById('campo-escala').value);
+
+    if (isNaN(idAnclaje) || idAnclaje <= 0) {
+        mostrarAlerta('El ID del anclaje debe ser mayor a 0.', 'warning');
+        return;
+    }
+    if (isNaN(latitud) || latitud < -90 || latitud > 90) {
+        mostrarAlerta('La latitud debe estar entre -90 y 90.', 'warning');
+        return;
+    }
+    if (isNaN(longitud) || longitud < -180 || longitud > 180) {
+        mostrarAlerta('La longitud debe estar entre -180 y 180.', 'warning');
+        return;
+    }
+    if (isNaN(altitud)) {
+        mostrarAlerta('La altitud del suelo es obligatoria.', 'warning');
+        return;
+    }
+    if (isNaN(azimut) || azimut < 0 || azimut >= 360) {
+        mostrarAlerta('El azimut debe estar entre 0 y 359.99 grados.', 'warning');
+        return;
+    }
+    if (isNaN(inclinacion) || inclinacion < -90 || inclinacion > 90) {
+        mostrarAlerta('La inclinación debe estar entre -90 y 90 grados.', 'warning');
+        return;
+    }
+    if (isNaN(rotacion) || rotacion < 0 || rotacion >= 360) {
+        mostrarAlerta('La rotación debe estar entre 0 y 359.99 grados.', 'warning');
+        return;
+    }
+    if (isNaN(radio) || radio <= 0) {
+        mostrarAlerta('El radio de efectividad debe ser mayor a 0.', 'warning');
+        return;
+    }
+    if (isNaN(escala) || escala <= 0) {
+        mostrarAlerta('La escala de visualización debe ser mayor a 0.', 'warning');
+        return;
+    }
 
     const payload = {
         id: {
@@ -123,32 +205,39 @@ async function guardarRegistro(e) {
             idHito: hitoRef.idHito,
             idAnclaje: idAnclaje
         },
-        latitudAnclaje: parseFloat(document.getElementById('campo-latitud').value),
-        longitudAnclaje: parseFloat(document.getElementById('campo-longitud').value),
-        altitudSuelo: parseFloat(document.getElementById('campo-altitud').value),
-        azimut: parseFloat(document.getElementById('campo-azimut').value),
-        inclinacion: parseFloat(document.getElementById('campo-inclinacion').value),
-        rotacion: parseFloat(document.getElementById('campo-rotacion').value),
-        radioEfectividad: parseFloat(document.getElementById('campo-radio').value),
-        escalaVisualizacion: parseFloat(document.getElementById('campo-escala').value)
+        latitudAnclaje: latitud,
+        longitudAnclaje: longitud,
+        altitudSuelo: altitud,
+        azimut: azimut,
+        inclinacion: inclinacion,
+        rotacion: rotacion,
+        radioEfectividad: radio,
+        escalaVisualizacion: escala
     };
 
-    let res;
-    if (esEdicion) {
-        const url = `/anclajes/${encodeURIComponent(hitoRef.nombreEstado)}/${encodeURIComponent(hitoRef.nombreMunicipio)}/${encodeURIComponent(hitoRef.nombreParroquia)}/${hitoRef.idHito}/${idAnclaje}`;
-        res = await api.put(url, payload);
-    } else {
-        res = await api.post('/anclajes', payload);
-    }
-
-    if (res) {
+    try {
+        if (esEdicion) {
+            const url = `/anclajes/${encodeURIComponent(hitoRef.nombreEstado)}/${encodeURIComponent(hitoRef.nombreMunicipio)}/${encodeURIComponent(hitoRef.nombreParroquia)}/${hitoRef.idHito}/${idAnclaje}`;
+            await api.put(url, payload);
+        } else {
+            await api.post('/anclajes', payload);
+        }
         modalFormulario.hide();
+        mostrarAlerta(`Punto de anclaje #${idAnclaje} guardado correctamente.`, 'success');
         await cargarTabla();
+    } catch (error) {
+        mostrarAlerta(error.message || 'No se pudo guardar el punto de anclaje AR.', 'danger');
     }
 }
 
 async function eliminarRegistro(estEnc, munEnc, parEnc, idHito, idAnclaje) {
-    if (!confirm('¿Eliminar este punto de anclaje AR?')) return;
-    const res = await api.delete(`/anclajes/${estEnc}/${munEnc}/${parEnc}/${idHito}/${idAnclaje}`);
-    if (res !== null) await cargarTabla();
+    if (!confirm(`¿Eliminar el punto de anclaje AR #${idAnclaje}?`)) return;
+    ocultarAlerta();
+    try {
+        await api.delete(`/anclajes/${estEnc}/${munEnc}/${parEnc}/${idHito}/${idAnclaje}`);
+        mostrarAlerta(`Punto de anclaje #${idAnclaje} eliminado correctamente.`, 'success');
+        await cargarTabla();
+    } catch (error) {
+        mostrarAlerta(error.message || 'Ocurrió un error al intentar eliminar el punto de anclaje AR.', 'danger');
+    }
 }

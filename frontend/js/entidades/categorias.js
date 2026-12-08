@@ -3,10 +3,11 @@ let modalFormulario;
 let listaCategorias = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
-    modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
+    const modalEl = document.getElementById('modal-formulario');
+    if (modalEl) modalFormulario = new bootstrap.Modal(modalEl);
 
-    document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
-    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('form-entidad')?.addEventListener('submit', guardarRegistro);
     document.getElementById('btn-reporte')?.addEventListener('click', () => {
         api.generarReporte(PLANTILLA_REPORTE, listaCategorias);
     });
@@ -15,7 +16,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function cargarTabla() {
-    listaCategorias = await api.get('/categorias') || [];
+    try {
+        listaCategorias = await api.get('/categorias') || [];
+    } catch (error) {
+        mostrarAlerta(error.message || 'Error al cargar las categorías.', 'danger');
+        listaCategorias = [];
+    }
     const tbody = document.getElementById('tabla-body');
 
     tbody.innerHTML = listaCategorias.map(c => `
@@ -59,27 +65,70 @@ function abrirModalEditar(nombreEncoded) {
     modalFormulario.show();
 }
 
+function mostrarAlerta(mensaje, tipo = 'danger') {
+    const alerta = document.getElementById('alerta-estado');
+    const texto = document.getElementById('alerta-mensaje');
+    if (!alerta || !texto) {
+        alert(mensaje);
+        return;
+    }
+    texto.textContent = mensaje;
+    alerta.className = `alert alert-${tipo} alert-dismissible fade show`;
+}
+
+function ocultarAlerta() {
+    const alerta = document.getElementById('alerta-estado');
+    if (alerta) alerta.classList.add('d-none');
+}
+
 async function guardarRegistro(e) {
     e.preventDefault();
+    ocultarAlerta();
     const esEdicion = document.getElementById('modo-edicion').value === 'true';
     const nombreCategoria = document.getElementById('campo-nombre').value.trim();
     const descripcion = document.getElementById('campo-descripcion').value.trim();
 
-    let res;
-    if (esEdicion) {
-        res = await api.put(`/categorias/${encodeURIComponent(nombreCategoria)}`, { nombreCategoria, descripcion });
-    } else {
-        res = await api.post('/categorias', { nombreCategoria, descripcion });
-    }
-
-    if (res) {
+    try {
+        if (esEdicion) {
+            await api.put(`/categorias/${encodeURIComponent(nombreCategoria)}`, { nombreCategoria, descripcion });
+        } else {
+            await api.post('/categorias', { nombreCategoria, descripcion });
+        }
         modalFormulario.hide();
+        mostrarAlerta(`Categoría "${nombreCategoria}" guardada correctamente.`, 'success');
         await cargarTabla();
+    } catch (error) {
+        mostrarAlerta(error.message || 'No se pudo guardar la categoría.', 'danger');
     }
 }
 
 async function eliminarRegistro(nombreEncoded) {
-    if (!confirm('¿Eliminar esta categoría? No debe estar asignada a ningún hito.')) return;
-    const res = await api.delete(`/categorias/${nombreEncoded}`);
-    if (res !== null) await cargarTabla();
+    const nombre = decodeURIComponent(nombreEncoded);
+    if (!confirm(`¿Eliminar la categoría "${nombre}"? No debe estar asignada a ningún hito.`)) return;
+
+    ocultarAlerta();
+    try {
+        await api.delete(`/categorias/${nombreEncoded}`);
+        mostrarAlerta(`Categoría "${nombre}" eliminada correctamente.`, 'success');
+        await cargarTabla();
+    } catch (error) {
+        const detalle = (error.message || '').toLowerCase();
+        const esRestriccionFK =
+            detalle.includes('foreign key') ||
+            detalle.includes('constraint') ||
+            detalle.includes('violates') ||
+            detalle.includes('integridad') ||
+            detalle.includes('hito') ||
+            detalle.includes('500') ||
+            detalle.includes('409');
+
+        if (esRestriccionFK) {
+            mostrarAlerta(
+                `No se puede eliminar la categoría "${nombre}" porque está asociada a uno o más hitos turísticos. Desasóciala de los hitos primero.`,
+                'warning'
+            );
+        } else {
+            mostrarAlerta(error.message || 'Ocurrió un error al intentar eliminar la categoría.', 'danger');
+        }
+    }
 }

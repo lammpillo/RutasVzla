@@ -24,16 +24,29 @@ public class CategoriaController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public Categoria crear(@RequestBody Categoria categoria) {
-        return repo.save(categoria);
+    public ResponseEntity<?> crear(@RequestBody Categoria categoria) {
+        if (categoria == null || categoria.getNombreCategoria() == null || categoria.getNombreCategoria().isBlank()
+                || categoria.getDescripcion() == null || categoria.getDescripcion().isBlank()) {
+            return ResponseEntity.badRequest().body("El nombre y la descripción de la categoría son obligatorios.");
+        }
+        String nombre = categoria.getNombreCategoria().trim();
+        if (repo.existsById(nombre)) {
+            return ResponseEntity.status(409).body("La categoría '" + nombre + "' ya existe.");
+        }
+        categoria.setNombreCategoria(nombre);
+        categoria.setDescripcion(categoria.getDescripcion().trim());
+        return ResponseEntity.ok(repo.save(categoria));
     }
 
     @PutMapping("/{nombre}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Categoria> actualizar(@PathVariable String nombre, @RequestBody Categoria datos) {
+    public ResponseEntity<?> actualizar(@PathVariable String nombre, @RequestBody Categoria datos) {
+        if (datos == null || datos.getDescripcion() == null || datos.getDescripcion().isBlank()) {
+            return ResponseEntity.badRequest().body("La descripción de la categoría es obligatoria.");
+        }
         return repo.findById(nombre).map(cat -> {
-            cat.setDescripcion(datos.getDescripcion());
-            return ResponseEntity.ok(repo.save(cat));
+            cat.setDescripcion(datos.getDescripcion().trim());
+            return ResponseEntity.ok((Object) repo.save(cat));
         }).orElse(ResponseEntity.notFound().build());
     }
 

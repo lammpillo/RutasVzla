@@ -27,8 +27,16 @@ public class TerritorioController {
 
     @PostMapping("/estados")
     @PreAuthorize("hasRole('ADMIN')")
-    public Estado crearEstado(@RequestBody Estado estado) {
-        return estadoRepo.save(estado);
+    public ResponseEntity<?> crearEstado(@RequestBody Estado estado) {
+        if (estado == null || estado.getNombreEstado() == null || estado.getNombreEstado().isBlank()) {
+            return ResponseEntity.badRequest().body("El nombre del estado es obligatorio.");
+        }
+        String nombre = estado.getNombreEstado().trim();
+        if (estadoRepo.existsById(nombre)) {
+            return ResponseEntity.status(409).body("El estado '" + nombre + "' ya existe.");
+        }
+        estado.setNombreEstado(nombre);
+        return ResponseEntity.ok(estadoRepo.save(estado));
     }
 
     @DeleteMapping("/estados/{nombreEstado}")
@@ -50,8 +58,23 @@ public class TerritorioController {
 
     @PostMapping("/municipios")
     @PreAuthorize("hasRole('ADMIN')")
-    public Municipio crearMunicipio(@RequestBody Municipio municipio) {
-        return municipioRepo.save(municipio);
+    public ResponseEntity<?> crearMunicipio(@RequestBody Municipio municipio) {
+        if (municipio == null || municipio.getId() == null
+                || municipio.getId().getNombreEstado() == null || municipio.getId().getNombreEstado().isBlank()
+                || municipio.getId().getNombreMunicipio() == null || municipio.getId().getNombreMunicipio().isBlank()) {
+            return ResponseEntity.badRequest().body("El estado y el nombre del municipio son obligatorios.");
+        }
+        String nombreEstado = municipio.getId().getNombreEstado().trim();
+        String nombreMunicipio = municipio.getId().getNombreMunicipio().trim();
+        if (!estadoRepo.existsById(nombreEstado)) {
+            return ResponseEntity.badRequest().body("El estado '" + nombreEstado + "' no existe.");
+        }
+        MunicipioId id = new MunicipioId(nombreEstado, nombreMunicipio);
+        if (municipioRepo.existsById(id)) {
+            return ResponseEntity.status(409).body("El municipio '" + nombreMunicipio + "' ya existe en '" + nombreEstado + "'.");
+        }
+        municipio.setId(id);
+        return ResponseEntity.ok(municipioRepo.save(municipio));
     }
 
     @DeleteMapping("/municipios/{estado}/{municipio}")
@@ -76,8 +99,25 @@ public class TerritorioController {
 
     @PostMapping("/parroquias")
     @PreAuthorize("hasRole('ADMIN')")
-    public Parroquia crearParroquia(@RequestBody Parroquia parroquia) {
-        return parroquiaRepo.save(parroquia);
+    public ResponseEntity<?> crearParroquia(@RequestBody Parroquia parroquia) {
+        if (parroquia == null || parroquia.getId() == null
+                || parroquia.getId().getNombreEstado() == null || parroquia.getId().getNombreEstado().isBlank()
+                || parroquia.getId().getNombreMunicipio() == null || parroquia.getId().getNombreMunicipio().isBlank()
+                || parroquia.getId().getNombreParroquia() == null || parroquia.getId().getNombreParroquia().isBlank()) {
+            return ResponseEntity.badRequest().body("El estado, municipio y nombre de la parroquia son obligatorios.");
+        }
+        String nombreEstado = parroquia.getId().getNombreEstado().trim();
+        String nombreMunicipio = parroquia.getId().getNombreMunicipio().trim();
+        String nombreParroquia = parroquia.getId().getNombreParroquia().trim();
+        if (!municipioRepo.existsById(new MunicipioId(nombreEstado, nombreMunicipio))) {
+            return ResponseEntity.badRequest().body("El municipio '" + nombreMunicipio + "' no existe en el estado '" + nombreEstado + "'.");
+        }
+        ParroquiaId id = new ParroquiaId(nombreEstado, nombreMunicipio, nombreParroquia);
+        if (parroquiaRepo.existsById(id)) {
+            return ResponseEntity.status(409).body("La parroquia '" + nombreParroquia + "' ya existe en '" + nombreMunicipio + "'.");
+        }
+        parroquia.setId(id);
+        return ResponseEntity.ok(parroquiaRepo.save(parroquia));
     }
 
     @DeleteMapping("/parroquias/{estado}/{municipio}/{parroquia}")

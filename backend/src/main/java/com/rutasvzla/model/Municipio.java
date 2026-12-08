@@ -16,7 +16,6 @@ public class Municipio {
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
-    @MapsId("nombreEstado")
-    @JoinColumn(name = "nombre_estado", nullable = false)
+    @JoinColumn(name = "nombre_estado", referencedColumnName = "nombre_estado", insertable = false, updatable = false)
     private Estado estado;
 }

@@ -9,6 +9,15 @@
 BEGIN;
 
 -- ----------------------------------------------------------------------------
+-- 0. VISTAS Y AUDITORÍA (definidas en sql/02_vistas_y_auditoria.sql)
+-- ----------------------------------------------------------------------------
+DROP VIEW IF EXISTS vw_visitantes_publico CASCADE;
+DROP VIEW IF EXISTS vw_guias_publico CASCADE;
+DROP VIEW IF EXISTS vw_comercios_publico CASCADE;
+DROP TABLE IF EXISTS auditoria_bd CASCADE;
+DROP FUNCTION IF EXISTS fn_registrar_auditoria() CASCADE;
+
+-- ----------------------------------------------------------------------------
 -- 1. TABLAS (orden inverso al de creación, por seguridad)
 -- ----------------------------------------------------------------------------
 DROP TABLE IF EXISTS reporte_incidencia CASCADE;
@@ -74,8 +83,21 @@ DROP FUNCTION IF EXISTS fn_validar_hito_tiene_categoria() CASCADE;
 
 -- ----------------------------------------------------------------------------
 -- 3. USUARIOS Y ROLES (los usuarios primero: tienen los roles asignados)
---    Nombres reales definidos en sql/01_seguridad_dcl_roles_usuarios.sql
+--    Se revocan privilegios/objetos dependientes (ej. USAGE ON SCHEMA public)
+--    antes de hacer DROP ROLE para evitar errores en pgAdmin y Supabase.
 -- ----------------------------------------------------------------------------
+DO $$
+DECLARE
+    r TEXT;
+BEGIN
+    FOREACH r IN ARRAY ARRAY['app_rutas_admin', 'app_rutas_lector', 'rol_rutas_admin', 'rol_rutas_operador', 'rol_rutas_lector']
+    LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+            EXECUTE format('DROP OWNED BY %I CASCADE', r);
+        END IF;
+    END LOOP;
+END $$;
+
 DROP USER IF EXISTS app_rutas_admin;
 DROP USER IF EXISTS app_rutas_lector;
 
@@ -84,3 +106,18 @@ DROP ROLE IF EXISTS rol_rutas_operador;
 DROP ROLE IF EXISTS rol_rutas_lector;
 
 COMMIT;
+
+
+-- DO $$
+-- DECLARE
+--    r TEXT;
+--    roles TEXT[] := ARRAY['app_rutas_admin', 'app_rutas_lector', 'rol_rutas_admin', 'rol_rutas_operador', 'rol_rutas_lector'];
+-- BEGIN
+--    FOREACH r IN ARRAY roles LOOP
+--        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+--            EXECUTE format('GRANT %I TO CURRENT_USER', r);
+--            EXECUTE format('DROP OWNED BY %I CASCADE', r);
+--            EXECUTE format('DROP ROLE %I', r);
+--        END IF;
+--    END LOOP;
+--END $$;

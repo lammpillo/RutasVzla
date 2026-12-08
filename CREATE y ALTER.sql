@@ -194,11 +194,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_hito_participacion_categoria_ins ON hito;
 CREATE CONSTRAINT TRIGGER trg_hito_participacion_categoria_ins
 AFTER INSERT ON hito
 DEFERRABLE INITIALLY DEFERRED
 FOR EACH ROW EXECUTE FUNCTION fn_validar_hito_tiene_categoria();
 
+DROP TRIGGER IF EXISTS trg_hito_participacion_categoria_del ON clasificado_en;
 CREATE CONSTRAINT TRIGGER trg_hito_participacion_categoria_del
 AFTER DELETE ON clasificado_en
 DEFERRABLE INITIALLY DEFERRED
@@ -217,6 +219,7 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_fecha_estado_hito ON hito;
 CREATE TRIGGER trg_fecha_estado_hito
 BEFORE UPDATE ON hito
 FOR EACH ROW

@@ -10,8 +10,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     modalFormulario = new bootstrap.Modal(document.getElementById('modal-formulario'));
     modalReporteHitos = new bootstrap.Modal(document.getElementById('modal-reporte-hitos'));
 
-    document.getElementById('btn-nuevo').addEventListener('click', abrirModalCrear);
-    document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+    document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
+    document.getElementById('form-entidad')?.addEventListener('submit', guardarRegistro);
 
     // Eventos del Reporte de Hitos por Estado Operativo
     document.getElementById('btn-reporte')?.addEventListener('click', () => {
@@ -117,8 +117,39 @@ function poblarParroquias(estado, municipio, parSel = null) {
     if (parSel) selPar.value = parSel;
 }
 
+function mostrarAlerta(mensaje, tipo = 'danger') {
+    const alerta = document.getElementById('alerta-estado');
+    const texto = document.getElementById('alerta-mensaje');
+    if (!alerta || !texto) {
+        alert(mensaje);
+        return;
+    }
+    texto.textContent = mensaje;
+    alerta.className = `alert alert-${tipo} alert-dismissible fade show`;
+}
+
+function ocultarAlerta() {
+    const alerta = document.getElementById('alerta-estado');
+    if (alerta) alerta.classList.add('d-none');
+}
+
+function esErrorRestriccionFK(error) {
+    const detalle = (error?.message || '').toLowerCase();
+    return detalle.includes('foreign key') ||
+        detalle.includes('constraint') ||
+        detalle.includes('violates') ||
+        detalle.includes('integridad') ||
+        detalle.includes('referencia') ||
+        detalle.includes('409');
+}
+
 async function cargarTabla() {
-    listaHitos = await api.get('/hitos') || [];
+    try {
+        listaHitos = await api.get('/hitos') || [];
+    } catch (error) {
+        mostrarAlerta(error.message || 'Error al cargar los hitos turísticos.', 'danger');
+        listaHitos = [];
+    }
     const tbody = document.getElementById('tabla-body');
 
     tbody.innerHTML = listaHitos.map(h => {
@@ -154,6 +185,14 @@ async function cargarTabla() {
 }
 
 function abrirModalCrear() {
+    if (listaEstados.length === 0 || listaMunicipios.length === 0 || listaParroquias.length === 0) {
+        mostrarAlerta('Debe registrar al menos un estado, municipio y parroquia antes de crear un hito.', 'warning');
+        return;
+    }
+    if (listaCategorias.length === 0) {
+        mostrarAlerta('Debe registrar al menos una categoría antes de crear un hito.', 'warning');
+        return;
+    }
     document.getElementById('modo-edicion').value = 'false';
     document.getElementById('modal-titulo').textContent = 'Nuevo Hito Turístico';
     document.getElementById('form-entidad').reset();
@@ -208,12 +247,13 @@ function abrirModalEditar(estEnc, munEnc, parEnc, idHito) {
 
 async function guardarRegistro(e) {
     e.preventDefault();
+    ocultarAlerta();
 
     const categoriasSeleccionadas = Array.from(document.querySelectorAll('.chk-categoria:checked'))
         .map(chk => ({ nombreCategoria: chk.value }));
 
     if (categoriasSeleccionadas.length === 0) {
-        alert('Debe seleccionar al menos una categoría para el hito (Regla de participación total).');
+        mostrarAlerta('Debe seleccionar al menos una categoría para el hito (Regla de participación total).', 'warning');
         return;
     }
 
@@ -222,7 +262,48 @@ async function guardarRegistro(e) {
     const mun = document.getElementById('campo-municipio').value;
     const par = document.getElementById('campo-parroquia').value;
     const idHito = parseInt(document.getElementById('campo-id-hito').value, 10);
+    const nombreHito = document.getElementById('campo-nombre').value.trim();
+    const latitud = parseFloat(document.getElementById('campo-latitud').value);
+    const longitud = parseFloat(document.getElementById('campo-longitud').value);
+    const elevacion = parseFloat(document.getElementById('campo-elevacion').value);
     const libreAcceso = document.getElementById('campo-libre-acceso').checked;
+    const apertura = document.getElementById('campo-apertura').value;
+    const cierre = document.getElementById('campo-cierre').value;
+
+    if (!est || !mun || !par) {
+        mostrarAlerta('Debe seleccionar una parroquia válida.', 'warning');
+        return;
+    }
+    if (isNaN(idHito) || idHito <= 0) {
+        mostrarAlerta('El ID del hito debe ser un número entero positivo (> 0).', 'warning');
+        return;
+    }
+    if (!nombreHito) {
+        mostrarAlerta('El nombre del hito es obligatorio.', 'warning');
+        return;
+    }
+    if (isNaN(latitud) || latitud < -90 || latitud > 90) {
+        mostrarAlerta('La latitud debe estar entre -90 y 90.', 'warning');
+        return;
+    }
+    if (isNaN(longitud) || longitud < -180 || longitud > 180) {
+        mostrarAlerta('La longitud debe estar entre -180 y 180.', 'warning');
+        return;
+    }
+    if (isNaN(elevacion)) {
+        mostrarAlerta('La elevación debe ser un número válido.', 'warning');
+        return;
+    }
+    if (!libreAcceso) {
+        if (!apertura || !cierre) {
+            mostrarAlerta('Debe indicar hora de apertura y hora de cierre cuando no es de libre acceso.', 'warning');
+            return;
+        }
+        if (cierre <= apertura) {
+            mostrarAlerta('La hora de cierre debe ser posterior a la hora de apertura.', 'warning');
+            return;
+        }
+    }
 
     const payload = {
         id: {
@@ -231,35 +312,50 @@ async function guardarRegistro(e) {
             nombreParroquia: par,
             idHito: idHito
         },
-        nombreHito: document.getElementById('campo-nombre').value.trim(),
-        latitudHito: parseFloat(document.getElementById('campo-latitud').value),
-        longitudHito: parseFloat(document.getElementById('campo-longitud').value),
-        elevacion: parseFloat(document.getElementById('campo-elevacion').value),
+        nombreHito: nombreHito,
+        latitudHito: latitud,
+        longitudHito: longitud,
+        elevacion: elevacion,
         libreAcceso: libreAcceso,
-        horaApertura: libreAcceso ? null : document.getElementById('campo-apertura').value + ':00',
-        horaCierre: libreAcceso ? null : document.getElementById('campo-cierre').value + ':00',
+        horaApertura: libreAcceso ? null : apertura + ':00',
+        horaCierre: libreAcceso ? null : cierre + ':00',
         estadoOperativo: document.getElementById('campo-operativo').value,
         categorias: categoriasSeleccionadas
     };
 
-    let res;
-    if (esEdicion) {
-        const url = `/hitos/${encodeURIComponent(est)}/${encodeURIComponent(mun)}/${encodeURIComponent(par)}/${idHito}`;
-        res = await api.put(url, payload);
-    } else {
-        res = await api.post('/hitos', payload);
-    }
-
-    if (res) {
+    try {
+        if (esEdicion) {
+            const url = `/hitos/${encodeURIComponent(est)}/${encodeURIComponent(mun)}/${encodeURIComponent(par)}/${idHito}`;
+            await api.put(url, payload);
+        } else {
+            await api.post('/hitos', payload);
+        }
         modalFormulario.hide();
+        mostrarAlerta(`Hito "${nombreHito}" guardado correctamente.`, 'success');
         await cargarTabla();
+    } catch (error) {
+        mostrarAlerta(error.message || 'No se pudo guardar el hito turístico.', 'danger');
     }
 }
 
 async function eliminarRegistro(estEnc, munEnc, parEnc, idHito) {
-    if (!confirm('¿Eliminar este hito turístico?')) return;
-    const res = await api.delete(`/hitos/${estEnc}/${munEnc}/${parEnc}/${idHito}`);
-    if (res !== null) await cargarTabla();
+    const par = decodeURIComponent(parEnc);
+    if (!confirm(`¿Eliminar el hito #${idHito} (${par})?`)) return;
+    ocultarAlerta();
+    try {
+        await api.delete(`/hitos/${estEnc}/${munEnc}/${parEnc}/${idHito}`);
+        mostrarAlerta(`Hito #${idHito} (${par}) eliminado correctamente.`, 'success');
+        await cargarTabla();
+    } catch (error) {
+        if (esErrorRestriccionFK(error)) {
+            mostrarAlerta(
+                `No se puede eliminar el hito #${idHito} porque tiene actividades culturales, puntos de anclaje AR u otros registros asociados.`,
+                'warning'
+            );
+        } else {
+            mostrarAlerta(error.message || 'Ocurrió un error al intentar eliminar el hito.', 'danger');
+        }
+    }
 }
 
 function poblarFiltrosReporte() {

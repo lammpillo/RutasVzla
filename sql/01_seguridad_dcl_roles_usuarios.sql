@@ -1,9 +1,27 @@
 -- ============================================================================
 -- SCRIPT 01: SEGURIDAD A NIVEL DE POSTGRESQL (DCL - ROLES Y PRIVILEGIOS)
 -- Proyecto: RutasVzla
+-- Orden recomendado de ejecución:
+--   1) DROP.sql (opcional, para reiniciar desde cero)
+--   2) CREATE y ALTER.sql
+--   3) INSERT.sql
+--   4) sql/01_seguridad_dcl_roles_usuarios.sql
+--   5) sql/02_vistas_y_auditoria.sql
 -- ============================================================================
 
--- 1. LIMPIEZA PREVENTIVA SEGURA
+-- 1. LIMPIEZA PREVENTIVA SEGURA (idempotente en pgAdmin y Supabase)
+DO $$
+DECLARE
+    r TEXT;
+BEGIN
+    FOREACH r IN ARRAY ARRAY['app_rutas_admin', 'app_rutas_lector', 'rol_rutas_admin', 'rol_rutas_operador', 'rol_rutas_lector']
+    LOOP
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+            EXECUTE format('DROP OWNED BY %I CASCADE', r);
+        END IF;
+    END LOOP;
+END $$;
+
 DROP USER IF EXISTS app_rutas_admin;
 DROP USER IF EXISTS app_rutas_lector;
 DROP ROLE IF EXISTS rol_rutas_admin;
