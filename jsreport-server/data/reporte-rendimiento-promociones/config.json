@@ -1,0 +1,11 @@
+{
+    "name": "reporte-rendimiento-promociones",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "rendProm01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "rendPromTpl01",
+    "$entitySet": "templates"
+}

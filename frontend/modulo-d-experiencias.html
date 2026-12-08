@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo D — Experiencias Promocionales</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3">
+    <a class="navbar-brand fw-bold" href="index.html">Rutas VZLA — Módulo D</a>
+    <div class="navbar-nav flex-wrap">
+        <a class="nav-link active" href="modulo-d-experiencias.html">Experiencias Promocionales</a>
+        <a class="nav-link" href="modulo-d-canje.html">Canje Credenciales</a>
+        <a class="nav-link" href="modulo-d-incidencias.html">Incidencias y Alertas</a>
+        <a class="nav-link" href="modulo-d-juridicos.html">Usuarios Jurídicos (ISA)</a>
+        <a class="nav-link" href="modulo-d-reporte-promociones.html">Rpt. Promociones</a>
+        <a class="nav-link" href="modulo-d-reporte-incidencias.html">Rpt. Incidencias</a>
+    </div>
+</nav>
+
+<main class="container-fluid py-4 px-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h4 class="mb-0 fw-bold">Catálogo de Experiencias Promocionales</h4>
+            <small class="text-muted">Gestión de ofertas vinculadas a hitos turísticos y rutas</small>
+        </div>
+        <button class="btn btn-primary" id="btn-nuevo" data-tabla="experiencia_promocional" data-accion="INSERT">
+            + Nueva Promoción
+        </button>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body py-2">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Buscar</label>
+                    <input type="text" class="form-control form-control-sm" id="filtro-busqueda" placeholder="Título, descripción o código...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Disponibilidad</label>
+                    <select class="form-select form-select-sm" id="filtro-disponibilidad">
+                        <option value="">Todas</option>
+                        <option value="Disponible">Disponible</option>
+                        <option value="Agotado">Agotado</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold mb-1">Vigente en Fecha</label>
+                    <input type="date" class="form-control form-control-sm" id="filtro-fecha">
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-sm btn-outline-secondary w-100" id="btn-filtrar">Consultar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Título y Descripción</th>
+                        <th>Vigencia</th>
+                        <th>Precio Orig.</th>
+                        <th>Precio Oferta</th>
+                        <th>Cupos Disp.</th>
+                        <th>Código</th>
+                        <th>Estado</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-body"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Crear Promoción -->
+<div class="modal fade" id="modal-crear" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="form-crear">
+            <div class="modal-header">
+                <h5 class="modal-title">Nueva Experiencia Promocional</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Título *</label>
+                        <input type="text" class="form-control" id="campo-titulo" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Activación *</label>
+                        <input type="date" class="form-control" id="campo-activacion" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Vencimiento *</label>
+                        <input type="date" class="form-control" id="campo-vencimiento" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Precio Total *</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="campo-precio" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Descuento (%) *</label>
+                        <input type="number" step="0.01" min="0" max="100" class="form-control" id="campo-descuento" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Cupo Máximo *</label>
+                        <input type="number" min="1" class="form-control" id="campo-cupo" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label small fw-semibold">Código Promocional</label>
+                        <input type="text" class="form-control" id="campo-codigo">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Comercio Aliado *</label>
+                        <select class="form-select" id="campo-comercio" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Ruta Turística *</label>
+                        <select class="form-select" id="campo-ruta" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">RTN Guía Encargado *</label>
+                        <input type="text" class="form-control" id="campo-rtn" required placeholder="Ej. RTN-001">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Licencia Guía *</label>
+                        <input type="text" class="form-control" id="campo-licencia" required placeholder="Ej. LIC-001">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Hito Turístico Inicial (Mínimo 1 requerido) *</label>
+                        <select class="form-select" id="campo-hito-inicial" required></select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Descripción Detallada *</label>
+                        <textarea class="form-control" id="campo-descripcion" rows="2" required></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Promoción</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Editar Promoción -->
+<div class="modal fade" id="modal-editar" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="form-editar">
+            <div class="modal-header">
+                <h5 class="modal-title">Editar Experiencia Promocional</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit-titulo">
+                <input type="hidden" id="edit-activacion">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Fecha Vencimiento *</label>
+                        <input type="date" class="form-control" id="edit-vencimiento" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Cupo Máximo *</label>
+                        <input type="number" min="1" class="form-control" id="edit-cupo" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Precio Total *</label>
+                        <input type="number" step="0.01" min="0" class="form-control" id="edit-precio" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Descuento (%) *</label>
+                        <input type="number" step="0.01" min="0" max="100" class="form-control" id="edit-descuento" required>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">RIF Comercio Solicitante</label>
+                        <input type="text" class="form-control" id="edit-rif-solicitante" placeholder="J-12345678-9">
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="edit-es-admin" checked>
+                            <label class="form-check-label small" for="edit-es-admin">Es Admin</label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Descripción *</label>
+                        <textarea class="form-control" id="edit-descripcion" rows="2" required></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Actualizar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Hitos Asociados -->
+<div class="modal fade" id="modal-hitos" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0">Hitos Vinculados a la Promoción</h5>
+                    <small class="text-muted" id="hitos-modal-subtitulo"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <select class="form-select form-select-sm" id="select-nuevo-hito"></select>
+                    </div>
+                    <div class="col-md-3">
+                        <input type="text" class="form-control form-control-sm" id="hitos-rif-solicitante" placeholder="RIF Comercio">
+                    </div>
+                    <div class="col-md-3 d-flex align-items-center gap-2">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" id="hitos-es-admin" checked>
+                            <label class="form-check-label small" for="hitos-es-admin">Admin</label>
+                        </div>
+                        <button class="btn btn-sm btn-primary ms-auto" id="btn-vincular-hito">Vincular</button>
+                    </div>
+                </div>
+                <ul class="list-group" id="lista-hitos-vinculados"></ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/entidades/modulo-d-experiencias.js"></script>
+</body>
+</html>
