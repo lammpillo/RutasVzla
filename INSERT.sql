@@ -862,11 +862,12 @@ INSERT INTO experiencia_promocional_hito (
     ('Taller de Cerámica y Tejido Tradicional', (CURRENT_DATE - INTERVAL '3 days')::DATE, 'Distrito Capital', 'Libertador', 'Catedral', 1),
     ('Noche Patrimonial con Desayuno Criollo', (CURRENT_DATE - INTERVAL '2 days')::DATE, 'Distrito Capital', 'Libertador', 'Catedral', 1),
     ('Chequeo Preventivo y Kit de Hidratación', (CURRENT_DATE - INTERVAL '1 day')::DATE, 'Distrito Capital', 'Libertador', 'Catedral', 1);
+
 -- ============================================================================
--- 6. REPORTE_INCIDENCIA (6 registros con arco exclusivo de reportante explícito)
+-- 6. REPORTE_INCIDENCIA (6 registros compatibles con triggers y CHECKs)
 -- ============================================================================
 
--- 6.1 Crítica Activa en Tramo Vial (Reportada por Institución -> nace activa)
+-- 6.1 Crítica Preliminar en Tramo Vial (Reportada por Institución)
 INSERT INTO reporte_incidencia (
     nivel_severidad, estado_reporte, narrativa_evento,
     fecha_hora_deteccion, fecha_estimada_solucion, motivo_prorroga,
@@ -877,7 +878,7 @@ INSERT INTO reporte_incidencia (
     numero_rtn_guia, codigo_licencia_guia,
     rif_inst_valida
 ) VALUES (
-    'critico', 'activo',
+    'critico', 'preliminar',
     'Deslizamiento de tierra bloquea el canal derecho de acceso al sector mirador.',
     CURRENT_TIMESTAMP - INTERVAL '8 hours',
     CURRENT_TIMESTAMP + INTERVAL '3 days',
@@ -890,7 +891,7 @@ INSERT INTO reporte_incidencia (
     NULL
 );
 
--- 6.2 Crítica Activa en Hito Turístico (Reportada por Institución -> nace activa)
+-- 6.2 Crítica Preliminar en Hito Turístico (Reportada por Institución)
 INSERT INTO reporte_incidencia (
     nivel_severidad, estado_reporte, narrativa_evento,
     fecha_hora_deteccion, fecha_estimada_solucion, motivo_prorroga,
@@ -901,7 +902,7 @@ INSERT INTO reporte_incidencia (
     numero_rtn_guia, codigo_licencia_guia,
     rif_inst_valida
 ) VALUES (
-    'critico', 'activo',
+    'critico', 'preliminar',
     'Desprendimiento parcial de cornisa en fachada norte; perímetro acordonado.',
     CURRENT_TIMESTAMP - INTERVAL '5 hours',
     CURRENT_TIMESTAMP + INTERVAL '4 days',
@@ -914,7 +915,7 @@ INSERT INTO reporte_incidencia (
     NULL
 );
 
--- 6.3 Media Activa en Hito Turístico (Reportada por Visitante y validada por Institución)
+-- 6.3 Media Preliminar en Hito Turístico (Reportada por Visitante)
 INSERT INTO reporte_incidencia (
     nivel_severidad, estado_reporte, narrativa_evento,
     fecha_hora_deteccion, fecha_estimada_solucion, motivo_prorroga,
@@ -925,7 +926,7 @@ INSERT INTO reporte_incidencia (
     numero_rtn_guia, codigo_licencia_guia,
     rif_inst_valida
 ) VALUES (
-    'medio', 'activo',
+    'medio', 'preliminar',
     'Señalética interpretativa deteriorada en la entrada principal del monumento.',
     CURRENT_TIMESTAMP - INTERVAL '1 day',
     CURRENT_TIMESTAMP + INTERVAL '7 days',
@@ -935,10 +936,10 @@ INSERT INTO reporte_incidencia (
     NULL,
     'pasaporte', 'DEMO-C-V001',
     NULL, NULL,
-    'G-20008934-7'
+    NULL
 );
 
--- 6.4 Baja Activa en Tramo Vial (Reportada por Guía Baquiano y validada por Institución)
+-- 6.4 Baja Preliminar en Tramo Vial (Reportada por Guía Baquiano)
 INSERT INTO reporte_incidencia (
     nivel_severidad, estado_reporte, narrativa_evento,
     fecha_hora_deteccion, fecha_estimada_solucion, motivo_prorroga,
@@ -949,7 +950,7 @@ INSERT INTO reporte_incidencia (
     numero_rtn_guia, codigo_licencia_guia,
     rif_inst_valida
 ) VALUES (
-    'bajo', 'activo',
+    'bajo', 'preliminar',
     'Luminaria intermitente en el tramo peatonal nocturno; transitable con precaución.',
     CURRENT_TIMESTAMP - INTERVAL '12 hours',
     CURRENT_TIMESTAMP + INTERVAL '10 days',
@@ -959,10 +960,10 @@ INSERT INTO reporte_incidencia (
     NULL,
     NULL, NULL,
     'DEMO-C-RTN001', 'DEMO-C-LIC001',
-    'G-20001122-3'
+    NULL
 );
 
--- 6.5 Media Preliminar en Hito Turístico (Reportada por Visitante, pendiente de confirmar)
+-- 6.5 Media Preliminar en Hito Turístico (Reportada por Visitante)
 INSERT INTO reporte_incidencia (
     nivel_severidad, estado_reporte, narrativa_evento,
     fecha_hora_deteccion, fecha_estimada_solucion, motivo_prorroga,
@@ -986,7 +987,7 @@ INSERT INTO reporte_incidencia (
     NULL
 );
 
--- 6.6 Baja Preliminar en Tramo Vial (Reportada por Guía Baquiano, pendiente de confirmar)
+-- 6.6 Baja Preliminar en Tramo Vial (Reportada por Guía Baquiano)
 INSERT INTO reporte_incidencia (
     nivel_severidad, estado_reporte, narrativa_evento,
     fecha_hora_deteccion, fecha_estimada_solucion, motivo_prorroga,

@@ -78,3 +78,7 @@ CREATE USER app_rutas_lector WITH LOGIN PASSWORD 'RutasVzla_Lector_2026!';
 -- 5. ASIGNACIÓN DE ROLES A LOS USUARIOS
 GRANT rol_rutas_admin TO app_rutas_admin;
 GRANT rol_rutas_lector TO app_rutas_lector;
+
+-- GRANT SELECT, INSERT ON auditoria_bd TO rol_rutas_admin;
+-- GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO rol_rutas_admin;
+-- GRANT SELECT ON vw_visitantes_publico, vw_guias_publico, vw_comercios_publico TO rol_rutas_lector, rol_rutas_admin;
