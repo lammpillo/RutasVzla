@@ -11,6 +11,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     await Promise.all([cargarMunicipiosSelect(), cargarHitosSelect(), cargarParadasSelect()]);
     await cargarTabla();
 
+    modalRepActividad = new bootstrap.Modal(document.getElementById('modal-reporte-actividad'));
+    modalRepCalificacion = new bootstrap.Modal(document.getElementById('modal-reporte-calificacion'));
+
+    vincularRangoFechas('rep1-fecha-inicio', 'rep1-fecha-fin');
+    vincularRangoFechas('rep2-fecha-inicio', 'rep2-fecha-fin');
+
     document.getElementById('campo-estado').addEventListener('change', actualizarSelectMunicipios);
     document.getElementById('btn-nuevo')?.addEventListener('click', abrirModalCrear);
     document.getElementById('btn-reporte')?.addEventListener('click', () => {
@@ -201,11 +207,36 @@ function obtenerFechaHoraActual() {
            ahora.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
 }
 
+function vincularRangoFechas(idInicio, idFin) {
+    const inputInicio = document.getElementById(idInicio);
+    const inputFin = document.getElementById(idFin);
+    if (!inputInicio || !inputFin) return;
+
+    inputInicio.addEventListener('change', () => {
+        inputFin.min = inputInicio.value || '';
+        if (inputInicio.value && inputFin.value && inputFin.value < inputInicio.value) {
+            inputFin.value = '';
+        }
+    });
+
+    inputFin.addEventListener('change', () => {
+        inputInicio.max = inputFin.value || '';
+        if (inputInicio.value && inputFin.value && inputInicio.value > inputFin.value) {
+            inputInicio.value = '';
+        }
+    });
+}
+
 async function generarReporteActividad(e) {
     e.preventDefault();
     const nombreRuta = document.getElementById('rep1-nombre-ruta').value.trim();
     const fechaInicio = document.getElementById('rep1-fecha-inicio').value;
     const fechaFin = document.getElementById('rep1-fecha-fin').value;
+
+    if (fechaInicio && fechaFin && fechaFin < fechaInicio) {
+        alert('La fecha de fin no puede ser anterior a la fecha de inicio.');
+        return;
+    }
 
     const params = new URLSearchParams();
     if (nombreRuta) params.append('nombreRuta', nombreRuta);
@@ -241,6 +272,11 @@ async function generarReporteCalificacion(e) {
     const tipoRuta = document.getElementById('rep2-tipo-ruta').value;
     const fechaInicio = document.getElementById('rep2-fecha-inicio').value;
     const fechaFin = document.getElementById('rep2-fecha-fin').value;
+
+    if (fechaInicio && fechaFin && fechaFin < fechaInicio) {
+        alert('La fecha "Periodo Hasta" no puede ser anterior a "Periodo Desde".');
+        return;
+    }
 
     const params = new URLSearchParams();
     if (tipoRuta) params.append('tipoRuta', tipoRuta);
