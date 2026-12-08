@@ -1,0 +1,11 @@
+{
+    "name": "reporte-paradas",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "repParadas01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "repParadasTpl01",
+    "$entitySet": "templates"
+}

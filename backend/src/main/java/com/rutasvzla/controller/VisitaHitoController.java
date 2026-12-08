@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/visitas-hito")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class VisitaHitoController {
     private final VisitaHitoService servicio;
 
@@ -24,6 +24,7 @@ public class VisitaHitoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public Visita registrar(@RequestBody Visita datos) {
         return servicio.registrar(datos);

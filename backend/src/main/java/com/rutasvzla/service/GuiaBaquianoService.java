@@ -6,6 +6,7 @@ import com.rutasvzla.repository.GuiaBaquianoRepository;
 import jakarta.persistence.EntityManager;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -52,6 +53,11 @@ public class GuiaBaquianoService {
     }
 
     @Transactional(readOnly = true)
+    public List<Respuesta> listar() {
+        return repositorio.findAll().stream().map(this::respuesta).toList();
+    }
+
+    @Transactional(readOnly = true)
     public Respuesta consultar(String numeroRtn, String codigoLicencia) {
         return respuesta(buscar(identificador(numeroRtn, codigoLicencia)));
     }
@@ -62,6 +68,22 @@ public class GuiaBaquianoService {
         GuiaBaquiano guia = buscar(identificador(numeroRtn, codigoLicencia));
         guia.actualizarPerfil(perfil);
         return respuesta(guia);
+    }
+
+    @Transactional
+    public void eliminar(String numeroRtn, String codigoLicencia) {
+        try {
+            repositorio.delete(buscar(identificador(numeroRtn, codigoLicencia)));
+        } catch (RuntimeException error) {
+            for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+                if (causa instanceof SQLException sql && "23503".equals(sql.getSQLState())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "El guía tiene registros asociados y no puede eliminarse.");
+                }
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se pudo eliminar el guía.");
+        }
     }
 
     private Respuesta respuesta(GuiaBaquiano guia) {

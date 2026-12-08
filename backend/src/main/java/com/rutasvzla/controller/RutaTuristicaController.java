@@ -5,12 +5,14 @@ import com.rutasvzla.model.RutaTuristica;
 import com.rutasvzla.repository.RutaTuristicaRepository;
 import com.rutasvzla.service.ModuloTurismoService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/rutas")
 @CrossOrigin(origins = "*")
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class RutaTuristicaController {
 
     private final RutaTuristicaRepository repo;
@@ -35,11 +37,13 @@ public class RutaTuristicaController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public RutaTuristica crear(@RequestBody CrearRutaRequest req) {
         return service.crearRutaConDetalleInicial(req.ruta(), req.detalleInicial());
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<RutaTuristica> actualizar(@PathVariable Integer id, @RequestBody RutaTuristica datos) {
         if (!repo.existsById(id))
             return ResponseEntity.notFound().build();
@@ -48,6 +52,7 @@ public class RutaTuristicaController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminar(@PathVariable Integer id) {
         if (!repo.existsById(id))
             return ResponseEntity.notFound().build();

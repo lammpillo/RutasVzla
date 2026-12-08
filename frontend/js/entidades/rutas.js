@@ -17,6 +17,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         api.generarReporte(PLANTILLA_REPORTE, registrosCache);
     });
     document.getElementById('form-entidad').addEventListener('submit', guardarRegistro);
+
+    modalRepActividad = new bootstrap.Modal(document.getElementById('modal-reporte-actividad'));
+    modalRepCalificacion = new bootstrap.Modal(document.getElementById('modal-reporte-calificacion'));
+    document.getElementById('btn-rep-actividad')?.addEventListener('click', () => modalRepActividad.show());
+    document.getElementById('btn-rep-calificacion')?.addEventListener('click', () => modalRepCalificacion.show());
+    document.getElementById('form-reporte-actividad').addEventListener('submit', generarReporteActividad);
+    document.getElementById('form-reporte-calificacion').addEventListener('submit', generarReporteCalificacion);
 });
 
 async function cargarMunicipiosSelect() {
@@ -187,16 +194,6 @@ async function eliminarRegistro(idRuta) {
 
 let modalRepActividad;
 let modalRepCalificacion;
-
-// Dentro de document.addEventListener('DOMContentLoaded', ...):
-modalRepActividad = new bootstrap.Modal(document.getElementById('modal-reporte-actividad'));
-modalRepCalificacion = new bootstrap.Modal(document.getElementById('modal-reporte-calificacion'));
-
-document.getElementById('btn-rep-actividad')?.addEventListener('click', () => modalRepActividad.show());
-document.getElementById('btn-rep-calificacion')?.addEventListener('click', () => modalRepCalificacion.show());
-
-document.getElementById('form-reporte-actividad').addEventListener('submit', generarReporteActividad);
-document.getElementById('form-reporte-calificacion').addEventListener('submit', generarReporteCalificacion);
 
 function obtenerFechaHoraActual() {
     const ahora = new Date();

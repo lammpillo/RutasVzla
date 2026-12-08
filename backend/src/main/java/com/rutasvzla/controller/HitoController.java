@@ -5,6 +5,7 @@ import com.rutasvzla.model.HitoId;
 import com.rutasvzla.repository.HitoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.List;
 @RequestMapping("/api/hitos")
 @CrossOrigin(origins = "*")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class HitoController {
 
     private final HitoRepository repo;
@@ -32,12 +34,14 @@ public class HitoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public Hito crear(@RequestBody Hito hito) {
         return repo.save(hito);
     }
 
     @PutMapping("/{estado}/{municipio}/{parroquia}/{idHito}")
+    @PreAuthorize("hasRole('ADMIN')")
     @Transactional
     public ResponseEntity<Hito> actualizar(
             @PathVariable String estado, @PathVariable String municipio,
@@ -59,6 +63,7 @@ public class HitoController {
     }
 
     @DeleteMapping("/{estado}/{municipio}/{parroquia}/{idHito}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminar(
             @PathVariable String estado, @PathVariable String municipio,
             @PathVariable String parroquia, @PathVariable Integer idHito) {

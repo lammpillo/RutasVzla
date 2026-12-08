@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<style>
+  @page { size: landscape; margin: 14mm 12mm; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; font-size: 11px; margin: 0; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+  .membrete { font-size: 9px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase; }
+  h1 { font-size: 20px; color: #0f172a; margin: 4px 0 2px 0; }
+  .subtitulo { font-size: 11px; color: #64748b; }
+  .plataforma { font-weight: 700; font-size: 11px; color: #0f172a; text-align: right; }
+  .divider { border-top: 2px solid #0f172a; margin: 12px 0 14px 0; }
+  .section-title { font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; margin: 14px 0 8px 0; letter-spacing: 0.3px; }
+  .data-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+  .data-table th { background: #f1f5f9; color: #0f172a; font-size: 9.5px; font-weight: 800; text-transform: uppercase; border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; }
+  .data-table td { border: 1px solid #cbd5e1; padding: 7px 8px; font-size: 10px; vertical-align: middle; }
+  .footer { border-top: 1px solid #cbd5e1; margin-top: 18px; padding-top: 6px; display: flex; justify-content: space-between; font-size: 9px; color: #64748b; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <div class="membrete">República Bolivariana de Venezuela • Observatorio de Turismo y Transporte</div>
+      <h1>Reporte de Puntos de Anclaje</h1>
+      <div class="subtitulo">Ubicación y parámetros de realidad aumentada por hito</div>
+    </div>
+    <div class="plataforma">Plataforma Rutas<br>Venezuela</div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-title">Anclajes registrados ({{items.length}})</div>
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Ubicación</th>
+        <th>Hito</th>
+        <th>Anclaje</th>
+        <th>Coordenadas</th>
+        <th>Altitud</th>
+        <th>Azimut / Inclinación / Rotación</th>
+        <th>Radio / Escala</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each items}}
+      <tr>
+        <td>{{id.nombreEstado}} / {{id.nombreMunicipio}} / {{id.nombreParroquia}}</td>
+        <td>{{id.idHito}}</td>
+        <td><strong>{{id.idAnclaje}}</strong></td>
+        <td>{{latitudAnclaje}}, {{longitudAnclaje}}</td>
+        <td>{{altitudSuelo}} m</td>
+        <td>{{azimut}} / {{inclinacion}} / {{rotacion}}</td>
+        <td>{{radioEfectividad}} / {{escalaVisualizacion}}</td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+
+  <div class="footer">
+    <span>Sistema Rutas Venezuela • Módulo de Realidad Aumentada</span>
+    <span>Página 1 de 1</span>
+  </div>
+</body>
+</html>

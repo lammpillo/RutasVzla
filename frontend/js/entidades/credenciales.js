@@ -26,55 +26,8 @@ function mostrarMensaje(mensaje, tipo) {
     aviso.hidden = false;
 }
 
-function encabezadosDeAcceso() {
-    const usuario = texto('usuario');
-    const contrasena = campo('contrasena').value;
-
-    if (!usuario || !contrasena) {
-        throw new Error('Ingresa el usuario y la contraseña de prueba.');
-    }
-
-    const bytes = new TextEncoder().encode(`${usuario}:${contrasena}`);
-    return { Authorization: `Basic ${btoa(String.fromCharCode(...bytes))}` };
-}
-
-async function solicitar(ruta, opciones = {}) {
-    const respuesta = await fetch(`/api${ruta}`, {
-        credentials: 'same-origin',
-        ...opciones
-    });
-
-    if (!respuesta.ok) {
-        const error = new Error(`La solicitud devolvió HTTP ${respuesta.status}.`);
-        error.estado = respuesta.status;
-        throw error;
-    }
-
-    return respuesta.json();
-}
-
-async function enviar(ruta, datos, headers) {
-    const csrf = await solicitar('/visitantes/csrf', { headers });
-    return solicitar(ruta, {
-        method: 'POST',
-        headers: {
-            ...headers,
-            'Content-Type': 'application/json',
-            [csrf.headerName]: csrf.token
-        },
-        body: JSON.stringify(datos)
-    });
-}
-
 function explicarError(error) {
-    switch (error.estado) {
-        case 400: return 'Verifica el visitante, el hito y su horario. Para el canje, verifica también los datos del validador y la fecha programada.';
-        case 401: return 'Verifica el usuario y la contraseña.';
-        case 403: return 'Acceso denegado. Verifica el usuario ADMIN de la prueba local.';
-        case 404: return 'No se encontró el registro solicitado.';
-        case 409: return 'La credencial ya no está emitida y no puede canjearse.';
-        default: return error.message || 'No se pudo completar la solicitud.';
-    }
+    return error?.message || 'No se pudo completar la solicitud.';
 }
 
 function actualizarBotones() {
@@ -84,20 +37,9 @@ function actualizarBotones() {
     emitir.disabled = operacionEnCurso || hitos.length === 0;
 }
 
-alEnviar('form-canje-comercio', (headers) => {
-    const rif = texto('rif-comercio');
-    const razonSocial = texto('razon-comercio');
-
-    if (!rif || !razonSocial) {
-        throw new Error('Indica el RIF y la razón social del comercio.');
-    }
-
-    return enviar(`${rutaCredencial()}/canje-comercio`, { rif, razonSocial }, headers);
-}, 'Credencial canjeada por comercio.');
-
 async function cargarHitos() {
     try {
-        hitos = await solicitar('/hitos');
+        hitos = await api.get('/hitos');
         selectorHito.replaceChildren(new Option('Selecciona un hito', ''));
 
         for (const [indice, hito] of hitos.entries()) {
@@ -144,11 +86,11 @@ function mostrarCredencial(credencial) {
     }
 
     if (credencial.rifComercioValida) {
-    datos.push([
-        'Comercio validador',
-        `${credencial.razonSocialComercioValida} (${credencial.rifComercioValida})`
-    ]);
-}
+        datos.push([
+            'Comercio validador',
+            `${credencial.razonSocialComercioValida} (${credencial.rifComercioValida})`
+        ]);
+    }
 
     const detalle = campo('detalle');
     detalle.replaceChildren();
@@ -178,7 +120,7 @@ function alEnviar(idFormulario, operacion, confirmacion) {
         actualizarBotones();
 
         try {
-            mostrarCredencial(await operacion(encabezadosDeAcceso()));
+            mostrarCredencial(await operacion());
             if (confirmacion) mostrarMensaje(confirmacion, 'success');
         } catch (error) {
             mostrarMensaje(explicarError(error), 'danger');
@@ -189,7 +131,18 @@ function alEnviar(idFormulario, operacion, confirmacion) {
     });
 }
 
-alEnviar('form-emision', (headers) => {
+alEnviar('form-canje-comercio', () => {
+    const rif = texto('rif-comercio');
+    const razonSocial = texto('razon-comercio');
+
+    if (!rif || !razonSocial) {
+        throw new Error('Indica el RIF y la razón social del comercio.');
+    }
+
+    return api.post(`${rutaCredencial()}/canje-comercio`, { rif, razonSocial });
+}, 'Credencial canjeada por comercio.');
+
+alEnviar('form-emision', () => {
     const hito = selectorHito.value === '' ? null : hitos[Number(selectorHito.value)];
     const fecha = new Date(campo('fecha-programada').value);
     const numeroDoc = texto('numero-doc');
@@ -199,25 +152,25 @@ alEnviar('form-emision', (headers) => {
     }
 
     const { nombreEstado, nombreMunicipio, nombreParroquia, idHito } = hito.id;
-    return enviar('/credenciales', {
+    return api.post('/credenciales', {
         tipoDoc: campo('tipo-doc').value,
         numeroDoc,
         nombreEstado, nombreMunicipio, nombreParroquia, idHito,
         fechaHoraProgram: fecha.toISOString(),
         montoAbonado: campo('monto').valueAsNumber,
         cantidadBenef: campo('beneficiarios').valueAsNumber
-    }, headers);
+    });
 }, 'Credencial emitida.');
 
-alEnviar('form-consulta', (headers) => solicitar(rutaCredencial(), { headers }));
+alEnviar('form-consulta', () => api.get(rutaCredencial()));
 
-alEnviar('form-canje', (headers) => {
+alEnviar('form-canje', () => {
     const numeroRtnGuia = texto('rtn');
     const codigoLicenciaGuia = texto('licencia');
     if (!numeroRtnGuia || !codigoLicenciaGuia) {
         throw new Error('Indica el RTN y el código de licencia del guía.');
     }
-    return enviar(`${rutaCredencial()}/canje`, { numeroRtnGuia, codigoLicenciaGuia }, headers);
+    return api.post(`${rutaCredencial()}/canje`, { numeroRtnGuia, codigoLicenciaGuia });
 }, 'Credencial canjeada.');
 
 cargarHitos();
@@ -252,9 +205,7 @@ formularioReporte.addEventListener('submit', async (evento) => {
     consultar.disabled = filtroMes.disabled = filtroEstado.disabled = exportarReporte.disabled = true;
     estadoReporte.textContent = 'Consultando…';
     try {
-        const reporte = await solicitar(`/reportes/uso-credenciales?${filtros}`, {
-            headers: encabezadosDeAcceso()
-        });
+        const reporte = await api.get(`/reportes/uso-credenciales?${filtros}`);
         if (!reporte.filas.length) {
             estadoReporte.textContent = 'No hay credenciales para los filtros seleccionados.';
             return;
@@ -281,9 +232,7 @@ formularioReporte.addEventListener('submit', async (evento) => {
         };
         exportarReporte.disabled = false;
     } catch (error) {
-        estadoReporte.textContent = error.estado === 400
-            ? 'Verifica el mes y el estado seleccionados.'
-            : explicarError(error);
+        estadoReporte.textContent = explicarError(error);
     } finally {
         consultar.disabled = filtroMes.disabled = filtroEstado.disabled = false;
     }

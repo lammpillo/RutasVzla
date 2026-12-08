@@ -6,6 +6,7 @@ import com.rutasvzla.repository.VisitanteRepository;
 import jakarta.persistence.EntityManager;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -52,6 +53,11 @@ public class VisitanteService {
     }
 
     @Transactional(readOnly = true)
+    public List<Visitante> listar() {
+        return repositorio.findAll();
+    }
+
+    @Transactional(readOnly = true)
     public Visitante consultar(String tipo, String numero) {
         return buscar(documento(tipo, numero));
     }
@@ -62,6 +68,22 @@ public class VisitanteService {
         Visitante visitante = buscar(documento(tipo, numero));
         visitante.actualizarPerfil(perfil);
         return visitante;
+    }
+
+    @Transactional
+    public void eliminar(String tipo, String numero) {
+        try {
+            repositorio.delete(buscar(documento(tipo, numero)));
+        } catch (RuntimeException error) {
+            for (Throwable causa = error; causa != null; causa = causa.getCause()) {
+                if (causa instanceof SQLException sql && "23503".equals(sql.getSQLState())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "El visitante tiene registros asociados y no puede eliminarse.");
+                }
+            }
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se pudo eliminar el visitante.");
+        }
     }
 
     private Visitante buscar(VisitanteId id) {

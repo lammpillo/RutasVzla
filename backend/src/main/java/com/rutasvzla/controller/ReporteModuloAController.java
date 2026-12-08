@@ -3,12 +3,14 @@ package com.rutasvzla.controller;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
 
 @RestController
 @RequestMapping("/api/reportes")
 @CrossOrigin(origins = "*")
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class ReporteModuloAController {
 
     @PersistenceContext

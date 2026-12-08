@@ -37,11 +37,10 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                        .requestMatchers("/api/auth/login").permitAll()
-                        // Endpoints de autoregistro y login de actores específicos
+                        // Login / consulta de sesión / cierre de sesión propios
+                        .requestMatchers("/api/auth/**").permitAll()
+                        // Endpoints de autoregistro y login de actores del Módulo D
                         .requestMatchers(HttpMethod.POST,
-                                "/api/visitantes/**",
-                                "/api/guias-baquianos/**",
                                 "/api/comercios/**",
                                 "/api/instituciones/**",
                                 "/api/usuarios-juridicos/login"

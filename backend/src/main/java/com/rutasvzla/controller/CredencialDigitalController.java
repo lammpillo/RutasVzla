@@ -17,7 +17,7 @@ import com.rutasvzla.service.CredencialDigitalService.CanjeComercio;
 
 @RestController
 @RequestMapping("/api/credenciales")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class CredencialDigitalController {
     private final CredencialDigitalService servicio;
 
@@ -26,6 +26,7 @@ public class CredencialDigitalController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public Credencial emitir(@RequestBody Emision datos) {
         return servicio.emitir(datos);
@@ -37,11 +38,13 @@ public class CredencialDigitalController {
     }
 
     @PostMapping("/{codigo}/canje")
+    @PreAuthorize("hasRole('ADMIN')")
     public Credencial canjear(@PathVariable String codigo, @RequestBody CanjeGuia datos) {
         return servicio.canjear(codigo, datos);
     }
 
     @PostMapping("/{codigo}/canje-comercio")
+    @PreAuthorize("hasRole('ADMIN')")
     public Credencial canjearPorComercio(
             @PathVariable String codigo, @RequestBody CanjeComercio datos) {
         return servicio.canjearPorComercio(codigo, datos);

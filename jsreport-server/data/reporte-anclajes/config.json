@@ -1,0 +1,11 @@
+{
+    "name": "reporte-anclajes",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "repAnclajes01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "repAnclajesTpl01",
+    "$entitySet": "templates"
+}

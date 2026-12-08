@@ -1,0 +1,11 @@
+{
+    "name": "reporte-vias",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "repVias01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "repViasTpl01",
+    "$entitySet": "templates"
+}

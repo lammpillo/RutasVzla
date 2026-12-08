@@ -16,7 +16,12 @@ const MENU_ENTIDADES = [
     // Módulo C: Visitas, Credenciales y Reseñas
     { grupo: 'Experiencia', tabla: 'visita_hito', titulo: 'Visitas a Hitos', archivo: 'visitas-hito.html' },
     { grupo: 'Experiencia', tabla: 'credencial_digital', titulo: 'Credenciales Digitales', archivo: 'credenciales.html' },
-    { grupo: 'Experiencia', tabla: 'evaluacion_experiencia', titulo: 'Reseñas de Experiencia', archivo: 'resenas.html' }
+    { grupo: 'Experiencia', tabla: 'evaluacion_experiencia', titulo: 'Reseñas de Experiencia', archivo: 'resenas.html' },
+
+    // Actores de la experiencia turística
+    { grupo: 'Actores', tabla: 'visitante', titulo: 'Visitantes', archivo: 'visitantes.html' },
+    { grupo: 'Actores', tabla: 'guia_baquiano', titulo: 'Guías Baquianos', archivo: 'guias.html' },
+    { grupo: 'Actores', tabla: 'recorrido', titulo: 'Recorridos', archivo: 'recorridos.html' }
 ];
 
 document.addEventListener('DOMContentLoaded', () => {

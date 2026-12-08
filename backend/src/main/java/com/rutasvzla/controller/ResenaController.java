@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/resenas")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class ResenaController {
     private final ResenaService servicio;
 
@@ -24,6 +24,7 @@ public class ResenaController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.CREATED)
     public Resena registrar(@RequestBody Registro datos) {
         return servicio.registrar(datos);

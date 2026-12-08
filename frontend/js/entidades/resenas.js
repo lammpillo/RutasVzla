@@ -11,6 +11,7 @@ const formatoFecha = new Intl.DateTimeFormat('es-VE', {
 });
 
 let experiencias = [];
+let modalReporteCalificacion;
 
 function mostrarMensaje(texto, tipo) {
     const mensaje = campo('mensaje');
@@ -39,40 +40,11 @@ for (const id of ['tipo-doc', 'numero-doc', 'id-ruta']) {
 }
 actualizarTipo();
 
-function encabezadosDeAcceso() {
-    const usuario = campo('usuario').value.trim();
-    const contrasena = campo('contrasena').value;
-    const bytes = new TextEncoder().encode(`${usuario}:${contrasena}`);
-    return { Authorization: `Basic ${btoa(String.fromCharCode(...bytes))}` };
-}
-
-async function solicitar(ruta, opciones = {}) {
-    const respuesta = await fetch(`/api${ruta}`, {
-        credentials: 'same-origin',
-        ...opciones
-    });
-
-    if (!respuesta.ok) {
-        const error = new Error(`La solicitud devolvió HTTP ${respuesta.status}.`);
-        error.estado = respuesta.status;
-        throw error;
-    }
-
-    return respuesta.json();
-}
-
 function explicarError(error) {
-    switch (error.estado) {
-        case 400: return 'Verifica las calificaciones y que la experiencia pertenezca al autor y ya se haya realizado.';
-        case 401: return 'Verifica el usuario y la contraseña.';
-        case 403: return 'Acceso denegado. Verifica el rol ADMIN del usuario local.';
-        case 404: return 'No se encontró el registro solicitado.';
-        case 409: return 'Esta experiencia ya tiene una reseña.';
-        default: return error.message || 'No se pudo completar la solicitud.';
-    }
+    return error?.message || 'No se pudo completar la solicitud.';
 }
 
-async function cargarExperiencias(tipo, tipoDoc, numeroDoc, headers) {
+async function cargarExperiencias(tipo, tipoDoc, numeroDoc) {
     reiniciarExperiencias();
 
     const documento = `${encodeURIComponent(tipoDoc)}/${encodeURIComponent(numeroDoc)}`;
@@ -85,7 +57,7 @@ async function cargarExperiencias(tipo, tipoDoc, numeroDoc, headers) {
     const ruta = tipo === 'visita'
         ? `/visitas-hito/${documento}`
         : `/recorridos/${idRuta}/${documento}`;
-    const registros = await solicitar(ruta, { headers });
+    const registros = await api.get(ruta);
 
     experiencias = tipo === 'visita'
         ? registros.filter((visita) => Date.parse(visita.fechaHora) <= Date.now())
@@ -141,7 +113,7 @@ function mostrarResena(resena) {
     campo('resultado').hidden = false;
 }
 
-async function publicarResena(tipo, tipoDocAutor, numeroDocAutor, headers) {
+async function publicarResena(tipo, tipoDocAutor, numeroDocAutor) {
     const experiencia = selector.value === '' ? null : experiencias[Number(selector.value)];
     const calificacionEstrellas = Number(campo('estrellas').value);
     const indiceSegPercibida = Number(campo('seguridad').value);
@@ -164,18 +136,9 @@ async function publicarResena(tipo, tipoDocAutor, numeroDocAutor, headers) {
         }
         : { recorrido: { idRuta: experiencia.idRuta, fechaInicio: experiencia.fechaInicio } };
 
-    const csrf = await solicitar('/visitantes/csrf', { headers });
-    const resena = await solicitar('/resenas', {
-        method: 'POST',
-        headers: {
-            ...headers,
-            'Content-Type': 'application/json',
-            [csrf.headerName]: csrf.token
-        },
-        body: JSON.stringify({
-            tipoDocAutor, numeroDocAutor, calificacionEstrellas,
-            indiceSegPercibida, opinionTextual, ...referencia
-        })
+    const resena = await api.post('/resenas', {
+        tipoDocAutor, numeroDocAutor, calificacionEstrellas,
+        indiceSegPercibida, opinionTextual, ...referencia
     });
 
     campo('codigo').value = resena.codigoResena;
@@ -189,7 +152,6 @@ formulario.addEventListener('submit', async (evento) => {
     campo('resultado').hidden = true;
 
     const accion = evento.submitter?.value ?? 'cargar';
-    const headers = encabezadosDeAcceso();
     const tipo = campo('tipo-experiencia').value;
     const tipoDoc = campo('tipo-doc').value;
     const numeroDoc = campo('numero-doc').value.trim();
@@ -203,13 +165,13 @@ formulario.addEventListener('submit', async (evento) => {
         if (accion === 'consultar') {
             const codigo = campo('codigo').value.trim();
             if (!codigo) throw new Error('Indica el código de la reseña.');
-            mostrarResena(await solicitar(`/resenas/${encodeURIComponent(codigo)}`, { headers }));
+            mostrarResena(await api.get(`/resenas/${encodeURIComponent(codigo)}`));
         } else {
             if (!numeroDoc) throw new Error('Indica el documento del visitante.');
             if (accion === 'publicar') {
-                await publicarResena(tipo, tipoDoc, numeroDoc, headers);
+                await publicarResena(tipo, tipoDoc, numeroDoc);
             } else {
-                await cargarExperiencias(tipo, tipoDoc, numeroDoc, headers);
+                await cargarExperiencias(tipo, tipoDoc, numeroDoc);
             }
         }
     } catch (error) {
@@ -222,3 +184,47 @@ formulario.addEventListener('submit', async (evento) => {
         publicar.disabled = experiencias.length === 0;
     }
 });
+
+function obtenerFechaHoraActual() {
+    const ahora = new Date();
+    return ahora.toLocaleDateString('es-VE') + ' - ' +
+        ahora.toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+}
+
+async function generarReporteCalificacion(evento) {
+    evento.preventDefault();
+    const tipoRuta = campo('rep2-tipo-ruta').value;
+    const fechaInicio = campo('rep2-fecha-inicio').value;
+    const fechaFin = campo('rep2-fecha-fin').value;
+
+    const params = new URLSearchParams();
+    if (tipoRuta) params.append('tipoRuta', tipoRuta);
+    if (fechaInicio) params.append('fechaInicio', fechaInicio);
+    if (fechaFin) params.append('fechaFin', fechaFin);
+
+    try {
+        const respuesta = await api.get(`/reportes/calificacion-rutas?${params.toString()}`);
+        const sesion = auth.getSesion();
+        const filtroTexto = `Tipo de Ruta: ${tipoRuta.toUpperCase()} | Periodo: ${fechaInicio || 'Histórico'} a ${fechaFin || 'Actualidad'} | Orden: Calificación Descendente`;
+
+        modalReporteCalificacion.hide();
+        await api.generarReporte('reporte-calificacion-rutas', {
+            meta: {
+                codigo: 'INF-RUT-CAL-2026',
+                enteSolicitante: 'Administrador del Sistema / Institución Pública',
+                alcance: 'RESEÑAS VERIFICADAS',
+                fechaEmision: obtenerFechaHoraActual(),
+                filtroAplicado: filtroTexto,
+                usuarioGenerador: sesion?.usuario || 'SISTEMA'
+            },
+            kpis: respuesta.kpis,
+            items: respuesta.items
+        });
+    } catch (error) {
+        alert('Error al obtener datos del reporte: ' + error.message);
+    }
+}
+
+modalReporteCalificacion = new bootstrap.Modal(document.getElementById('modal-reporte-calificacion'));
+document.getElementById('btn-rep-calificacion')?.addEventListener('click', () => modalReporteCalificacion.show());
+document.getElementById('form-reporte-calificacion')?.addEventListener('submit', generarReporteCalificacion);

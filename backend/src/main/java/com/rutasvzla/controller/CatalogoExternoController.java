@@ -2,12 +2,14 @@ package com.rutasvzla.controller;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/catalogos")
 @CrossOrigin(origins = "*")
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class CatalogoExternoController {
 
     @PersistenceContext

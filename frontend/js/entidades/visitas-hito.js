@@ -23,42 +23,13 @@ function mostrarMensaje(texto, tipo) {
     mensaje.hidden = false;
 }
 
-function autorizacionLocal() {
-    const usuario = document.getElementById('usuario').value.trim();
-    const contrasena = document.getElementById('contrasena').value;
-    const bytes = new TextEncoder().encode(`${usuario}:${contrasena}`);
-    return `Basic ${btoa(String.fromCharCode(...bytes))}`;
-}
-
-async function solicitar(ruta, opciones = {}) {
-    const respuesta = await fetch(`/api${ruta}`, {
-        credentials: 'same-origin',
-        ...opciones
-    });
-
-    if (!respuesta.ok) {
-        const error = new Error(`La solicitud devolvió HTTP ${respuesta.status}.`);
-        error.estado = respuesta.status;
-        throw error;
-    }
-
-    return respuesta.json();
-}
-
 function mensajeDeError(error) {
-    switch (error.estado) {
-        case 400: return 'Revisa los datos enviados y el documento del visitante.';
-        case 401: return 'Verifica el usuario y la contraseña.';
-        case 403: return 'El servidor denegó la solicitud. Verifica que el usuario tenga rol ADMIN.';
-        case 404: return 'No se encontró el hito seleccionado.';
-        case 409: return 'Esa visita ya está registrada para el mismo hito, visitante y fecha.';
-        default: return error.message || 'No se pudo completar la solicitud.';
-    }
+    return error?.message || 'No se pudo completar la solicitud.';
 }
 
 async function cargarHitos() {
     try {
-        hitos = await solicitar('/hitos');
+        hitos = await api.get('/hitos');
         selectorHito.replaceChildren(new Option('Selecciona un hito', ''));
 
         hitos.forEach((hito, indice) => {
@@ -68,7 +39,7 @@ async function cargarHitos() {
         });
 
         selectorHito.disabled = hitos.length === 0;
-        botonRegistrar.disabled = hitos.length === 0;
+        if (botonRegistrar) botonRegistrar.disabled = hitos.length === 0;
         if (hitos.length === 0) {
             mostrarMensaje('Todavía no hay hitos disponibles para registrar visitas.', 'warning');
         }
@@ -124,33 +95,23 @@ formulario.addEventListener('submit', async (evento) => {
         return;
     }
 
-    const headers = { Authorization: autorizacionLocal() };
     const rutaConsulta = `/visitas-hito/${encodeURIComponent(tipoDoc)}/${encodeURIComponent(numeroDoc)}`;
     botonConsultar.disabled = true;
-    botonRegistrar.disabled = true;
+    if (botonRegistrar) botonRegistrar.disabled = true;
     let visitaGuardada = false;
 
     try {
         if (registrar) {
-            const csrf = await solicitar('/visitantes/csrf', { headers });
             const { nombreEstado, nombreMunicipio, nombreParroquia, idHito } = hito.id;
 
-            await solicitar('/visitas-hito', {
-                method: 'POST',
-                headers: {
-                    ...headers,
-                    'Content-Type': 'application/json',
-                    [csrf.headerName]: csrf.token
-                },
-                body: JSON.stringify({
-                    nombreEstado, nombreMunicipio, nombreParroquia, idHito,
-                    tipoDoc, numeroDoc, fechaHora: fecha.toISOString()
-                })
+            await api.post('/visitas-hito', {
+                nombreEstado, nombreMunicipio, nombreParroquia, idHito,
+                tipoDoc, numeroDoc, fechaHora: fecha.toISOString()
             });
             visitaGuardada = true;
         }
 
-        mostrarVisitas(await solicitar(rutaConsulta, { headers }));
+        mostrarVisitas(await api.get(rutaConsulta));
         if (visitaGuardada) {
             mostrarMensaje('Visita registrada.', 'success');
         }
@@ -162,7 +123,7 @@ formulario.addEventListener('submit', async (evento) => {
         );
     } finally {
         botonConsultar.disabled = false;
-        botonRegistrar.disabled = hitos.length === 0;
+        if (botonRegistrar) botonRegistrar.disabled = hitos.length === 0;
     }
 });
 

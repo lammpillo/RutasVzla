@@ -5,6 +5,7 @@ import com.rutasvzla.model.PuntoAnclajeId;
 import com.rutasvzla.repository.PuntoAnclajeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -12,6 +13,7 @@ import java.util.List;
 @RequestMapping("/api/anclajes")
 @CrossOrigin(origins = "*")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class PuntoAnclajeController {
 
     private final PuntoAnclajeRepository repo;
@@ -22,11 +24,13 @@ public class PuntoAnclajeController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public PuntoAnclaje crear(@RequestBody PuntoAnclaje anclaje) {
         return repo.save(anclaje);
     }
 
     @PutMapping("/{estado}/{municipio}/{parroquia}/{idHito}/{idAnclaje}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PuntoAnclaje> actualizar(
             @PathVariable String estado, @PathVariable String municipio,
             @PathVariable String parroquia, @PathVariable Integer idHito,
@@ -46,6 +50,7 @@ public class PuntoAnclajeController {
     }
 
     @DeleteMapping("/{estado}/{municipio}/{parroquia}/{idHito}/{idAnclaje}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminar(
             @PathVariable String estado, @PathVariable String municipio,
             @PathVariable String parroquia, @PathVariable Integer idHito,

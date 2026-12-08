@@ -1,0 +1,11 @@
+{
+    "name": "reporte-categorias",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "repCategorias01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "repCategoriasTpl01",
+    "$entitySet": "templates"
+}

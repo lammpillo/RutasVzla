@@ -109,6 +109,14 @@ public class RecorridoService {
         }
     }
 
+    public List<Recorrido> listar() {
+        return jdbc.sql("SELECT " + COLUMNAS_RECORRIDO + """
+                FROM recorrido
+                ORDER BY fecha_inicio_rec DESC
+                """)
+                .query(MAPEAR_RECORRIDO).list();
+    }
+
     public List<Recorrido> consultar(int idRuta, String tipoDoc, String numeroDoc) {
         return jdbc.sql("SELECT " + COLUMNAS_RECORRIDO + """
                 FROM recorrido
@@ -138,6 +146,20 @@ public class RecorridoService {
                 .query(MAPEAR_RECORRIDO).optional()
                 .orElseThrow(() -> error(HttpStatus.CONFLICT,
                         "No hay un recorrido pendiente con esa clave."));
+    }
+
+    public void eliminar(int idRuta, String tipoDoc, String numeroDoc, OffsetDateTime fechaInicio) {
+        int filas = jdbc.sql("""
+                DELETE FROM recorrido
+                WHERE id_ruta = :ruta AND tipo_doc = :tipo AND numero_doc = :numero
+                  AND fecha_inicio_rec = :inicio
+                """)
+                .param("ruta", idRuta).param("tipo", tipoDoc).param("numero", numeroDoc)
+                .param("inicio", fechaInicio)
+                .update();
+        if (filas == 0) {
+            throw error(HttpStatus.NOT_FOUND, "Recorrido no encontrado.");
+        }
     }
 
     private static boolean vacio(String valor) {

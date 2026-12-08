@@ -3,12 +3,14 @@ package com.rutasvzla.controller;
 import com.rutasvzla.model.ParadaTransporte;
 import com.rutasvzla.repository.ParadaTransporteRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/paradas")
 @CrossOrigin(origins = "*")
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class ParadaTransporteController {
 
     private final ParadaTransporteRepository repo;
@@ -28,11 +30,13 @@ public class ParadaTransporteController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ParadaTransporte crear(@RequestBody ParadaTransporte parada) {
         return repo.save(parada);
     }
 
     @PutMapping("/{codigo}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ParadaTransporte> actualizar(@PathVariable String codigo,
             @RequestBody ParadaTransporte datos) {
         if (!repo.existsById(codigo))
@@ -42,6 +46,7 @@ public class ParadaTransporteController {
     }
 
     @DeleteMapping("/{codigo}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminar(@PathVariable String codigo) {
         if (!repo.existsById(codigo))
             return ResponseEntity.notFound().build();

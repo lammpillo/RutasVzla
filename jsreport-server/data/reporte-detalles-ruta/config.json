@@ -1,0 +1,11 @@
+{
+    "name": "reporte-detalles-ruta",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "repDetRuta01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "repDetRutaTpl01",
+    "$entitySet": "templates"
+}

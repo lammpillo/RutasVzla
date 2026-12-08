@@ -1,0 +1,11 @@
+{
+    "name": "reporte-tramos",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "repTramos01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "repTramosTpl01",
+    "$entitySet": "templates"
+}

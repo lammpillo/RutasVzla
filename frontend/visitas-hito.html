@@ -6,85 +6,81 @@
     <title>Visitas a Hitos | RutasVzla</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
-    <script src="js/entidades/visitas-hito.js" defer></script>
 </head>
 <body class="bg-light">
-    <main class="container py-4">
-        <h1 class="h3 mb-4">Visitas a Hitos</h1>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
 
-        <form id="form-visitas" class="card shadow-sm mb-4">
-            <div class="card-body">
-                <fieldset class="row g-3 mb-4">
-                    <legend class="h5">Acceso local</legend>
-                    <div class="col-md-6">
-                        <label for="usuario" class="form-label">Usuario</label>
-                        <input id="usuario" class="form-control"
-                               autocomplete="username" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label for="contrasena" class="form-label">Contraseña</label>
-                        <input id="contrasena" type="password" class="form-control"
-                               autocomplete="current-password" required>
-                    </div>
-                </fieldset>
+        <main class="flex-grow-1 p-4">
+            <h1 class="h3 mb-4">Visitas a Hitos</h1>
 
-                <fieldset class="row g-3">
-                    <legend class="h5">Visitante y visita</legend>
-                    <div class="col-md-4">
-                        <label for="tipo-doc" class="form-label">Tipo de documento</label>
-                        <select id="tipo-doc" class="form-select">
-                            <option value="pasaporte">Pasaporte</option>
-                            <option value="cédula">Cédula</option>
-                        </select>
-                    </div>
-                    <div class="col-md-8">
-                        <label for="numero-doc" class="form-label">Número de documento</label>
-                        <input id="numero-doc" class="form-control" required>
-                    </div>
-                    <div class="col-md-8">
-                        <label for="hito" class="form-label">Hito</label>
-                        <select id="hito" class="form-select" disabled>
-                            <option value="">Cargando hitos…</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label for="fecha" class="form-label">Fecha y hora de la visita</label>
-                        <input id="fecha" type="datetime-local" class="form-control"
-                               aria-describedby="zona-horaria">
-                        <div id="zona-horaria" class="form-text"></div>
-                    </div>
-                </fieldset>
+            <form id="form-visitas" class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <fieldset class="row g-3">
+                        <legend class="h5">Visitante y visita</legend>
+                        <div class="col-md-4">
+                            <label for="tipo-doc" class="form-label">Tipo de documento</label>
+                            <select id="tipo-doc" class="form-select">
+                                <option value="pasaporte">Pasaporte</option>
+                                <option value="cédula">Cédula</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="numero-doc" class="form-label">Número de documento</label>
+                            <input id="numero-doc" class="form-control" required>
+                        </div>
+                        <div class="col-md-8">
+                            <label for="hito" class="form-label">Hito</label>
+                            <select id="hito" class="form-select" disabled>
+                                <option value="">Cargando hitos…</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="fecha" class="form-label">Fecha y hora de la visita</label>
+                            <input id="fecha" type="datetime-local" class="form-control"
+                                   aria-describedby="zona-horaria">
+                            <div id="zona-horaria" class="form-text"></div>
+                        </div>
+                    </fieldset>
 
-                <div class="d-flex flex-wrap gap-2 mt-4">
-                    <button id="consultar" type="submit" class="btn btn-outline-primary">
-                        Consultar visitas
-                    </button>
-                    <button id="registrar" type="submit" class="btn btn-primary" disabled>
-                        Registrar visita
-                    </button>
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button id="consultar" type="submit" class="btn btn-outline-primary">
+                            Consultar visitas
+                        </button>
+                        <button id="registrar" type="submit" class="btn btn-primary"
+                                data-tabla="visita_hito" data-accion="INSERT" disabled>
+                            Registrar visita
+                        </button>
+                    </div>
                 </div>
-            </div>
-        </form>
+            </form>
 
-        <p id="mensaje" role="status" class="mb-3" hidden></p>
+            <p id="mensaje" role="status" class="mb-3" hidden></p>
 
-        <section class="card shadow-sm" aria-labelledby="titulo-resultados">
-            <div class="card-body">
-                <h2 id="titulo-resultados" class="h5">Visitas del visitante</h2>
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th scope="col">Hito</th>
-                                <th scope="col">Ubicación</th>
-                                <th scope="col">Fecha y hora en Venezuela</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tabla-visitas"></tbody>
-                    </table>
+            <section class="card shadow-sm" aria-labelledby="titulo-resultados">
+                <div class="card-body">
+                    <h2 id="titulo-resultados" class="h5">Visitas del visitante</h2>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">Hito</th>
+                                    <th scope="col">Ubicación</th>
+                                    <th scope="col">Fecha y hora en Venezuela</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-visitas"></tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
-        </section>
-    </main>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/visitas-hito.js"></script>
 </body>
 </html>

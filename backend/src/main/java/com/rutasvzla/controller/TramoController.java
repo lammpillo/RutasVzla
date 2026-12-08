@@ -4,12 +4,14 @@ import com.rutasvzla.model.Tramo;
 import com.rutasvzla.model.TramoId;
 import com.rutasvzla.repository.TramoRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/tramos")
 @CrossOrigin(origins = "*")
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class TramoController {
 
     private final TramoRepository repo;
@@ -29,11 +31,13 @@ public class TramoController {
     }
 
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public Tramo crear(@RequestBody Tramo tramo) {
         return repo.save(tramo);
     }
 
     @PutMapping("/{idVia}/{idTramo}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Tramo> actualizar(@PathVariable Integer idVia,
             @PathVariable Integer idTramo,
             @RequestBody Tramo datos) {
@@ -45,6 +49,7 @@ public class TramoController {
     }
 
     @DeleteMapping("/{idVia}/{idTramo}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminar(@PathVariable Integer idVia, @PathVariable Integer idTramo) {
         TramoId pk = new TramoId(idVia, idTramo);
         if (!repo.existsById(pk))

@@ -1,0 +1,11 @@
+{
+    "name": "reporte-rutas",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "repRutas01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "repRutasTpl01",
+    "$entitySet": "templates"
+}

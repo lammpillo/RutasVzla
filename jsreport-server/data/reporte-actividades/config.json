@@ -1,0 +1,11 @@
+{
+    "name": "reporte-actividades",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "repActividades01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "repActividadesTpl01",
+    "$entitySet": "templates"
+}

@@ -73,12 +73,14 @@ DROP FUNCTION IF EXISTS fn_actualizar_fecha_estado_hito() CASCADE;
 DROP FUNCTION IF EXISTS fn_validar_hito_tiene_categoria() CASCADE;
 
 -- ----------------------------------------------------------------------------
--- 3. ROLES (después de eliminar todos los objetos que pudieran depender de ellos)
+-- 3. USUARIOS Y ROLES (los usuarios primero: tienen los roles asignados)
+--    Nombres reales definidos en sql/01_seguridad_dcl_roles_usuarios.sql
 -- ----------------------------------------------------------------------------
-DROP ROLE IF EXISTS rol_admin_sistema;
-DROP ROLE IF EXISTS rol_institucion_publica;
-DROP ROLE IF EXISTS rol_comercio_aliado;
-DROP ROLE IF EXISTS rol_guia_baquiano;
-DROP ROLE IF EXISTS rol_visitante;
+DROP USER IF EXISTS app_rutas_admin;
+DROP USER IF EXISTS app_rutas_lector;
+
+DROP ROLE IF EXISTS rol_rutas_admin;
+DROP ROLE IF EXISTS rol_rutas_operador;
+DROP ROLE IF EXISTS rol_rutas_lector;
 
 COMMIT;

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recorridos | RutasVzla</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
+
+        <main class="flex-grow-1 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                <h2>Recorridos</h2>
+                <div class="d-flex gap-2">
+                    <button id="btn-adscribir" class="btn btn-outline-primary" data-tabla="adscrito"
+                            data-accion="INSERT">
+                        + Adscribir Guía
+                    </button>
+                    <button id="btn-nuevo" class="btn btn-primary" data-tabla="recorrido"
+                            data-accion="INSERT">
+                        + Nuevo Recorrido
+                    </button>
+                </div>
+            </div>
+
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h3 class="h6 text-uppercase text-muted mb-3">Recorridos registrados</h3>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Ruta</th>
+                                    <th>Visitante</th>
+                                    <th>Inicio</th>
+                                    <th>Fin</th>
+                                    <th>Estado</th>
+                                    <th>Guía</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-recorridos"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+                        <h3 class="h6 text-uppercase text-muted mb-0">Guías adscritos por ruta</h3>
+                        <div style="min-width: 280px;">
+                            <label for="adsc-route" class="form-label small mb-1">Ruta</label>
+                            <select id="adsc-route" class="form-select form-select-sm"></select>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>RTN</th>
+                                    <th>Código de licencia</th>
+                                    <th class="text-end">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-adscripciones"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Crear Recorrido -->
+    <div class="modal fade" id="modal-formulario" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <form id="form-entidad" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nuevo Recorrido</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Ruta</label>
+                            <select id="campo-ruta" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Visitante</label>
+                            <select id="campo-visitante" class="form-select" required></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Fecha y hora de inicio</label>
+                            <input type="datetime-local" id="campo-inicio" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Guía (opcional)</label>
+                            <select id="campo-guia" class="form-select">
+                                <option value="">-- Sin guía --</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Completar Recorrido -->
+    <div class="modal fade" id="modal-completar" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-completar" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Completar Recorrido</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="comp-id-ruta">
+                    <input type="hidden" id="comp-tipo-doc">
+                    <input type="hidden" id="comp-numero-doc">
+                    <input type="hidden" id="comp-inicio">
+                    <p class="text-muted small" id="comp-resumen"></p>
+                    <label class="form-label">Fecha y hora de fin</label>
+                    <input type="datetime-local" id="comp-fin" class="form-control" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Completar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Adscribir Guía -->
+    <div class="modal fade" id="modal-adscripcion" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-adscripcion" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Adscribir Guía a Ruta</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Ruta</label>
+                        <select id="adsc-ruta" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Guía baquiano</label>
+                        <select id="adsc-guia" class="form-select" required></select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Adscribir</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/recorridos.js"></script>
+</body>
+</html>

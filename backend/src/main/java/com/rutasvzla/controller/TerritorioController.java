@@ -4,6 +4,7 @@ import com.rutasvzla.model.*;
 import com.rutasvzla.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -11,6 +12,7 @@ import java.util.List;
 @RequestMapping("/api")
 @CrossOrigin(origins = "*")
 @RequiredArgsConstructor
+@PreAuthorize("hasAnyRole('ADMIN','LECTOR')")
 public class TerritorioController {
 
     private final EstadoRepository estadoRepo;
@@ -24,11 +26,13 @@ public class TerritorioController {
     }
 
     @PostMapping("/estados")
+    @PreAuthorize("hasRole('ADMIN')")
     public Estado crearEstado(@RequestBody Estado estado) {
         return estadoRepo.save(estado);
     }
 
     @DeleteMapping("/estados/{nombreEstado}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminarEstado(@PathVariable String nombreEstado) {
         if (!estadoRepo.existsById(nombreEstado)) return ResponseEntity.notFound().build();
         estadoRepo.deleteById(nombreEstado);
@@ -45,11 +49,13 @@ public class TerritorioController {
     }
 
     @PostMapping("/municipios")
+    @PreAuthorize("hasRole('ADMIN')")
     public Municipio crearMunicipio(@RequestBody Municipio municipio) {
         return municipioRepo.save(municipio);
     }
 
     @DeleteMapping("/municipios/{estado}/{municipio}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminarMunicipio(@PathVariable String estado, @PathVariable String municipio) {
         MunicipioId id = new MunicipioId(estado, municipio);
         if (!municipioRepo.existsById(id)) return ResponseEntity.notFound().build();
@@ -69,11 +75,13 @@ public class TerritorioController {
     }
 
     @PostMapping("/parroquias")
+    @PreAuthorize("hasRole('ADMIN')")
     public Parroquia crearParroquia(@RequestBody Parroquia parroquia) {
         return parroquiaRepo.save(parroquia);
     }
 
     @DeleteMapping("/parroquias/{estado}/{municipio}/{parroquia}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> eliminarParroquia(
             @PathVariable String estado, @PathVariable String municipio, @PathVariable String parroquia) {
         ParroquiaId id = new ParroquiaId(estado, municipio, parroquia);

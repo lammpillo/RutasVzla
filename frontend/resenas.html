@@ -6,106 +6,142 @@
     <title>Reseñas | RutasVzla</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
-    <script src="js/entidades/resenas.js" defer></script>
 </head>
 <body class="bg-light">
-    <main class="container py-4">
-        <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
-            <h1 class="h3 mb-0">Reseñas de experiencias</h1>
-            <a href="visitas-hito.html" class="btn btn-outline-primary">Visitas a Hitos</a>
-        </header>
+    <div class="d-flex">
+        <div id="sidebar-container"></div>
 
-        <form id="form-resena" class="card shadow-sm mb-3">
-            <div class="card-body">
-                <fieldset class="row g-3 mb-4">
-                    <legend class="h5">Acceso local</legend>
-                    <div class="col-md-6">
-                        <label for="usuario" class="form-label">Usuario</label>
-                        <input id="usuario" class="form-control" autocomplete="username" required>
-                    </div>
-                    <div class="col-md-6">
-                        <label for="contrasena" class="form-label">Contraseña</label>
-                        <input id="contrasena" type="password" class="form-control"
-                               autocomplete="current-password" required>
-                    </div>
-                </fieldset>
+        <main class="flex-grow-1 p-4">
+            <header class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+                <h1 class="h3 mb-0">Reseñas de experiencias</h1>
+                <button id="btn-rep-calificacion" class="btn btn-outline-secondary"
+                        data-tabla="ruta_turistica" data-accion="SELECT">
+                    Reporte Calificación Promedio
+                </button>
+            </header>
 
-                <fieldset class="row g-3 mb-4">
-                    <legend class="h5">Publicar reseña</legend>
-                    <div class="col-md-3">
-                        <label for="tipo-doc" class="form-label">Tipo de documento</label>
-                        <select id="tipo-doc" class="form-select">
-                            <option value="pasaporte">Pasaporte</option>
-                            <option value="cédula">Cédula</option>
-                        </select>
-                    </div>
-                    <div class="col-md-5">
-                        <label for="numero-doc" class="form-label">Número de documento</label>
-                        <input id="numero-doc" class="form-control">
-                    </div>
-                    <div class="col-md-4">
-                        <label for="tipo-experiencia" class="form-label">Tipo de experiencia</label>
-                        <select id="tipo-experiencia" class="form-select">
-                            <option value="visita">Visita a un hito</option>
-                            <option value="recorrido">Recorrido completado</option>
-                        </select>
-                    </div>
-                    <div class="col-md-4" id="grupo-ruta" hidden>
-                        <label for="id-ruta" class="form-label">ID de la ruta</label>
-                        <input id="id-ruta" type="number" min="1" step="1" class="form-control">
-                    </div>
-                    <div class="col-12 d-flex flex-wrap align-items-end gap-2">
-                        <div class="flex-grow-1">
-                            <label for="experiencia" class="form-label">Experiencia</label>
-                            <select id="experiencia" class="form-select" disabled>
-                                <option value="">Carga las experiencias del visitante</option>
+            <form id="form-resena" class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <fieldset class="row g-3 mb-4">
+                        <legend class="h5">Publicar reseña</legend>
+                        <div class="col-md-3">
+                            <label for="tipo-doc" class="form-label">Tipo de documento</label>
+                            <select id="tipo-doc" class="form-select">
+                                <option value="pasaporte">Pasaporte</option>
+                                <option value="cédula">Cédula</option>
                             </select>
                         </div>
-                        <button type="submit" value="cargar" class="btn btn-outline-primary">
-                            Cargar experiencias
-                        </button>
-                    </div>
-                    <div class="col-sm-6">
-                        <label for="estrellas" class="form-label">Calificación (1 a 5)</label>
-                        <input id="estrellas" type="number" min="1" max="5" step="1" class="form-control">
-                    </div>
-                    <div class="col-sm-6">
-                        <label for="seguridad" class="form-label">Seguridad percibida (1 a 5)</label>
-                        <input id="seguridad" type="number" min="1" max="5" step="1" class="form-control">
-                    </div>
-                    <div class="col-12">
-                        <label for="opinion" class="form-label">Opinión</label>
-                        <textarea id="opinion" class="form-control" rows="3"></textarea>
-                    </div>
-                    <div class="col-12">
-                        <button id="publicar" type="submit" value="publicar" class="btn btn-primary" disabled>
-                            Publicar reseña
-                        </button>
-                    </div>
-                </fieldset>
+                        <div class="col-md-5">
+                            <label for="numero-doc" class="form-label">Número de documento</label>
+                            <input id="numero-doc" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="tipo-experiencia" class="form-label">Tipo de experiencia</label>
+                            <select id="tipo-experiencia" class="form-select">
+                                <option value="visita">Visita a un hito</option>
+                                <option value="recorrido">Recorrido completado</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4" id="grupo-ruta" hidden>
+                            <label for="id-ruta" class="form-label">ID de la ruta</label>
+                            <input id="id-ruta" type="number" min="1" step="1" class="form-control">
+                        </div>
+                        <div class="col-12 d-flex flex-wrap align-items-end gap-2">
+                            <div class="flex-grow-1">
+                                <label for="experiencia" class="form-label">Experiencia</label>
+                                <select id="experiencia" class="form-select" disabled>
+                                    <option value="">Carga las experiencias del visitante</option>
+                                </select>
+                            </div>
+                            <button type="submit" value="cargar" class="btn btn-outline-primary">
+                                Cargar experiencias
+                            </button>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="estrellas" class="form-label">Calificación (1 a 5)</label>
+                            <input id="estrellas" type="number" min="1" max="5" step="1" class="form-control">
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="seguridad" class="form-label">Seguridad percibida (1 a 5)</label>
+                            <input id="seguridad" type="number" min="1" max="5" step="1" class="form-control">
+                        </div>
+                        <div class="col-12">
+                            <label for="opinion" class="form-label">Opinión</label>
+                            <textarea id="opinion" class="form-control" rows="3"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <button id="publicar" type="submit" value="publicar" class="btn btn-primary"
+                                    data-tabla="evaluacion_experiencia" data-accion="INSERT" disabled>
+                                Publicar reseña
+                            </button>
+                        </div>
+                    </fieldset>
 
-                <fieldset class="row g-3">
-                    <legend class="h5">Consultar por código</legend>
-                    <div class="col">
-                        <label for="codigo" class="form-label">Código de reseña</label>
-                        <input id="codigo" class="form-control">
-                    </div>
-                    <div class="col-auto align-self-end">
-                        <button type="submit" value="consultar" class="btn btn-outline-primary">
-                            Consultar
-                        </button>
-                    </div>
-                </fieldset>
-            </div>
-        </form>
+                    <fieldset class="row g-3">
+                        <legend class="h5">Consultar por código</legend>
+                        <div class="col">
+                            <label for="codigo" class="form-label">Código de reseña</label>
+                            <input id="codigo" class="form-control">
+                        </div>
+                        <div class="col-auto align-self-end">
+                            <button type="submit" value="consultar" class="btn btn-outline-primary">
+                                Consultar
+                            </button>
+                        </div>
+                    </fieldset>
+                </div>
+            </form>
 
-        <p id="mensaje" role="status" hidden></p>
-        <section id="resultado" class="card shadow-sm" aria-labelledby="titulo-resultado" hidden>
-            <div class="card-body">
-                <h2 id="titulo-resultado" class="h5">Detalle de la reseña</h2>
-                <dl id="detalle" class="row mb-0"></dl>
-            </div>
-        </section>
-    </main>
+            <p id="mensaje" role="status" hidden></p>
+            <section id="resultado" class="card shadow-sm" aria-labelledby="titulo-resultado" hidden>
+                <div class="card-body">
+                    <h2 id="titulo-resultado" class="h5">Detalle de la reseña</h2>
+                    <dl id="detalle" class="row mb-0"></dl>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Filtro Reporte: Calificación Promedio por Ruta -->
+    <div class="modal fade" id="modal-reporte-calificacion" tabindex="-1">
+        <div class="modal-dialog">
+            <form id="form-reporte-calificacion" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Reporte: Calificación Promedio por Ruta</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Tipo de Ruta</label>
+                        <select id="rep2-tipo-ruta" class="form-select">
+                            <option value="TODAS">Todas (Fijas y Dinámicas)</option>
+                            <option value="fija">Solo Fijas</option>
+                            <option value="dinamica">Solo Dinámicas</option>
+                        </select>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Periodo Desde (Opcional)</label>
+                            <input type="date" id="rep2-fecha-inicio" class="form-control">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Periodo Hasta (Opcional)</label>
+                            <input type="date" id="rep2-fecha-fin" class="form-control">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark">Generar PDF</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/auth.js"></script>
+    <script src="js/core/layout.js"></script>
+    <script src="js/entidades/resenas.js"></script>
 </body>
 </html>
