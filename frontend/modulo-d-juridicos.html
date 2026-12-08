@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo D — Usuarios Jurídicos (ISA)</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark px-3">
+    <a class="navbar-brand fw-bold" href="index.html">Rutas VZLA — Módulo D</a>
+    <div class="navbar-nav flex-wrap">
+        <a class="nav-link" href="modulo-d-experiencias.html">Experiencias Promocionales</a>
+        <a class="nav-link" href="modulo-d-canje.html">Canje Credenciales</a>
+        <a class="nav-link" href="modulo-d-incidencias.html">Incidencias y Alertas</a>
+        <a class="nav-link active" href="modulo-d-juridicos.html">Usuarios Jurídicos (ISA)</a>
+        <a class="nav-link" href="modulo-d-reporte-promociones.html">Rpt. Promociones</a>
+        <a class="nav-link" href="modulo-d-reporte-incidencias.html">Rpt. Incidencias</a>
+    </div>
+</nav>
+
+<main class="container-fluid py-4 px-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h4 class="mb-0 fw-bold">Directorio de Usuarios Jurídicos (Jerarquía ISA)</h4>
+            <small class="text-muted">Gestión disjunta de Comercios Aliados e Instituciones / Entes Públicos</small>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-outline-warning" id="btn-cambiar-clave">Cambiar Contraseña</button>
+            <button class="btn btn-primary" id="btn-nuevo-comercio" data-tabla="comercio_aliado" data-accion="INSERT">+ Comercio Aliado</button>
+            <button class="btn btn-success" id="btn-nueva-institucion" data-tabla="institucion_ente_publico" data-accion="INSERT">+ Institución Pública</button>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3">
+        <div class="card-body py-2">
+            <input type="text" class="form-control form-control-sm" id="filtro-busqueda" placeholder="Filtrar comercios o instituciones por RIF o nombre...">
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-white fw-bold">A. Comercios Aliados</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>RIF</th>
+                        <th>Razón Social</th>
+                        <th>Categoría</th>
+                        <th>Aforo</th>
+                        <th>Horario</th>
+                        <th>Permiso Sanitario</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-comercios"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-white fw-bold">B. Instituciones y Entes Públicos</div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>RIF</th>
+                        <th>Denominación Oficial</th>
+                        <th>Nivel Territorial</th>
+                        <th>Funcionario Enlace</th>
+                        <th>Decreto Adscripción</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-instituciones"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+
+<!-- Modal Comercio Aliado -->
+<div class="modal fade" id="modal-comercio" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="form-comercio">
+            <div class="modal-header">
+                <h5 class="modal-title" id="titulo-modal-comercio">Nuevo Comercio Aliado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="com-modo" value="CREAR">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">RIF Jurídico *</label>
+                        <input type="text" class="form-control" id="com-rif" required placeholder="J-12345678-9">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Razón Social *</label>
+                        <input type="text" class="form-control" id="com-razon" required>
+                    </div>
+                    <div class="col-md-4" id="grupo-com-pass">
+                        <label class="form-label small fw-semibold">Contraseña ISA *</label>
+                        <input type="password" class="form-control" id="com-pass">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Categoría Comercial *</label>
+                        <select class="form-select" id="com-categoria">
+                            <option value="gastronomico">Gastronómico</option>
+                            <option value="sanitario">Sanitario</option>
+                            <option value="alquiler_equipos">Alquiler de Equipos</option>
+                            <option value="artesanal">Artesanal</option>
+                            <option value="hospedaje">Hospedaje</option>
+                            <option value="otro">Otro</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Aforo Personas *</label>
+                        <input type="number" min="1" class="form-control" id="com-aforo" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Permiso Sanitario *</label>
+                        <input type="text" class="form-control" id="com-permiso" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Hora Apertura *</label>
+                        <input type="time" class="form-control" id="com-apertura" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Hora Cierre *</label>
+                        <input type="time" class="form-control" id="com-cierre" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Cuenta Bancaria (20 dígitos) *</label>
+                        <input type="text" maxlength="20" class="form-control" id="com-cuenta" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary">Guardar Comercio</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Institución Pública -->
+<div class="modal fade" id="modal-institucion" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" id="form-institucion">
+            <div class="modal-header">
+                <h5 class="modal-title" id="titulo-modal-institucion">Nueva Institución Pública</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="inst-modo" value="CREAR">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">RIF Institucional *</label>
+                        <input type="text" class="form-control" id="inst-rif" required placeholder="G-20004512-0">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small fw-semibold">Denominación Oficial *</label>
+                        <input type="text" class="form-control" id="inst-denom" required>
+                    </div>
+                    <div class="col-md-4" id="grupo-inst-pass">
+                        <label class="form-label small fw-semibold">Contraseña ISA *</label>
+                        <input type="password" class="form-control" id="inst-pass">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Nivel Territorial *</label>
+                        <select class="form-select" id="inst-nivel">
+                            <option value="nacional">Nacional</option>
+                            <option value="estadal">Estadal</option>
+                            <option value="municipal">Municipal</option>
+                            <option value="parroquial">Parroquial</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Funcionario Enlace *</label>
+                        <input type="text" class="form-control" id="inst-enlace" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Decreto de Adscripción *</label>
+                        <input type="text" class="form-control" id="inst-decreto" required>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-success">Guardar Institución</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Cambiar Contraseña -->
+<div class="modal fade" id="modal-clave" tabindex="-1">
+    <div class="modal-dialog">
+        <form class="modal-content" id="form-clave">
+            <div class="modal-header">
+                <h5 class="modal-title">Actualizar Contraseña de Usuario Jurídico</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">RIF Usuario Jurídico *</label>
+                    <input type="text" class="form-control" id="clave-rif" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Contraseña Actual *</label>
+                    <input type="password" class="form-control" id="clave-actual" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Nueva Contraseña *</label>
+                    <input type="password" class="form-control" id="clave-nueva" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-warning">Actualizar Clave</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/entidades/modulo-d-juridicos.js"></script>
+</body>
+</html>

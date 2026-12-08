@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    @page {
+      size: letter;
+      margin: 14mm 14mm 16mm 14mm;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      font-size: 9pt;
+      color: #1e293b;
+      line-height: 1.35;
+      background-color: #ffffff;
+    }
+
+    /* ENCABEZADO INSTITUCIONAL */
+    .header-box {
+      border-bottom: 3px solid #0f172a;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      display: table;
+      width: 100%;
+    }
+
+    .header-left {
+      display: table-cell;
+      vertical-align: middle;
+      width: 72%;
+    }
+
+    .header-right {
+      display: table-cell;
+      vertical-align: middle;
+      text-align: right;
+      width: 28%;
+    }
+
+    .rep-badge {
+      display: inline-block;
+      background-color: #0f172a;
+      color: #ffffff;
+      font-size: 7.5pt;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+    }
+
+    .doc-title {
+      font-size: 14pt;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.2px;
+    }
+
+    .doc-subtitle {
+      font-size: 8.5pt;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .code-box {
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 4px;
+      display: inline-block;
+      text-align: left;
+    }
+
+    .code-label {
+      font-size: 7pt;
+      color: #64748b;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .code-val {
+      font-size: 10pt;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    /* METADATOS DEL REPORTE */
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 14px;
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+    }
+
+    .meta-table td {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 8pt;
+    }
+
+    .meta-label {
+      font-weight: 700;
+      color: #334155;
+      background-color: #f1f5f9;
+      width: 16%;
+      text-transform: uppercase;
+      font-size: 7pt;
+    }
+
+    .meta-val {
+      color: #0f172a;
+      width: 34%;
+    }
+
+    /* TÍTULOS DE SECCIÓN */
+    .section-title {
+      font-size: 9.5pt;
+      font-weight: 800;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border-left: 4px solid #2563eb;
+      padding-left: 8px;
+      margin: 12px 0 8px 0;
+    }
+
+    /* TARJETAS KPI GLOBALES */
+    .kpi-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 8px 0;
+      margin: 0 -8px 14px -8px;
+    }
+
+    .kpi-card {
+      border: 1px solid #cbd5e1;
+      border-top: 3px solid #0f172a;
+      border-radius: 4px;
+      padding: 8px 10px;
+      background-color: #ffffff;
+      width: 25%;
+      vertical-align: top;
+    }
+
+    .kpi-card.amber {
+      border-top-color: #d97706;
+    }
+
+    .kpi-card.blue {
+      border-top-color: #2563eb;
+    }
+
+    .kpi-card.green {
+      border-top-color: #059669;
+    }
+
+    .kpi-title {
+      font-size: 7pt;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    .kpi-number {
+      font-size: 14pt;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 3px 0 2px 0;
+    }
+
+    .kpi-desc {
+      font-size: 7.2pt;
+      color: #475569;
+    }
+
+    /* BLOQUE DE AGRUPACIÓN POR COMERCIO ALIADO */
+    .grupo-container {
+      margin-bottom: 14px;
+      page-break-inside: avoid;
+    }
+
+    .grupo-header {
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 6px 10px;
+      border-radius: 4px 4px 0 0;
+      display: table;
+      width: 100%;
+    }
+
+    .grupo-titulo {
+      display: table-cell;
+      vertical-align: middle;
+      font-size: 8.5pt;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .grupo-metrica {
+      display: table-cell;
+      vertical-align: middle;
+      text-align: right;
+      font-size: 8pt;
+      font-weight: 600;
+    }
+
+    .pill-metrica {
+      background-color: #fef3c7;
+      color: #92400e;
+      padding: 2px 7px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 7.5pt;
+      border: 1px solid #f59e0b;
+    }
+
+    /* TABLA DE DATOS */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8pt;
+    }
+
+    .data-table thead th {
+      background-color: #e2e8f0;
+      color: #0f172a;
+      font-weight: 700;
+      text-align: left;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 7.2pt;
+      text-transform: uppercase;
+    }
+
+    .data-table tbody td {
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    /* BADGES DE AGOTAMIENTO */
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 7pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-azul {
+      background-color: #dbeafe;
+      color: #1e40af;
+      border: 1px solid #93c5fd;
+    }
+
+    .badge-ambar {
+      background-color: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .badge-rojo {
+      background-color: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+    }
+
+    .empty-box {
+      border: 1px dashed #94a3b8;
+      background-color: #f8fafc;
+      padding: 18px;
+      text-align: center;
+      color: #475569;
+      font-size: 8.5pt;
+      border-radius: 4px;
+      margin-top: 8px;
+    }
+
+    /* SECCIÓN DE FIRMAS Y CONFORMIDAD */
+    .firmas-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 26px;
+      page-break-inside: avoid;
+    }
+
+    .firmas-table td {
+      width: 33.33%;
+      text-align: center;
+      padding: 0 12px;
+      vertical-align: bottom;
+    }
+
+    .firma-linea {
+      border-top: 1px solid #334155;
+      padding-top: 4px;
+      font-size: 7.5pt;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .firma-cargo {
+      font-size: 7pt;
+      color: #64748b;
+    }
+
+    /* PIE DE PÁGINA */
+    .footer {
+      margin-top: 16px;
+      padding-top: 6px;
+      border-top: 1px solid #cbd5e1;
+      font-size: 7pt;
+      color: #64748b;
+      display: table;
+      width: 100%;
+    }
+
+    .footer-left {
+      display: table-cell;
+      text-align: left;
+    }
+
+    .footer-right {
+      display: table-cell;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ENCABEZADO -->
+  <div class="header-box">
+    <div class="header-left">
+      <div class="rep-badge">Sistema de Gestión de Rutas Turísticas — Venezuela</div>
+      <div class="doc-title">RENDIMIENTO DE EXPERIENCIAS PROMOCIONALES</div>
+      <div class="doc-subtitle">Conversión comercial, cupos ofertados y tasa de canje de credenciales por Comercio Aliado</div>
+    </div>
+    <div class="header-right">
+      <div class="code-box">
+        <div class="code-label">Código de Reporte</div>
+        <div class="code-val">{{meta.codigo}}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLA DE METADATOS -->
+  <table class="meta-table">
+    <tr>
+      <td class="meta-label">Ente Solicitante</td>
+      <td class="meta-val">{{meta.enteSolicitante}}</td>
+      <td class="meta-label">Fecha de Emisión</td>
+      <td class="meta-val">{{meta.fechaEmision}}</td>
+    </tr>
+    <tr>
+      <td class="meta-label">Alcance / Módulo</td>
+      <td class="meta-val">{{meta.alcance}}</td>
+      <td class="meta-label">Generado Por</td>
+      <td class="meta-val">{{meta.usuarioGenerador}}</td>
+    </tr>
+    <tr>
+      <td class="meta-label">Filtros Aplicados</td>
+      <td class="meta-val" colspan="3">{{meta.filtroAplicado}}</td>
+    </tr>
+  </table>
+
+  <!-- SECCIÓN 1: RESUMEN EJECUTIVO -->
+  <div class="section-title">1. Resumen Ejecutivo Consolidado</div>
+  <table class="kpi-table">
+    <tr>
+      <td class="kpi-card blue">
+        <div class="kpi-title">Promociones Evaluadas</div>
+        <div class="kpi-number">{{kpis.totalPromociones}}</div>
+        <div class="kpi-desc">Ofertas vinculadas a hitos turísticos</div>
+      </td>
+      <td class="kpi-card">
+        <div class="kpi-title">Cupos Ofertados</div>
+        <div class="kpi-number">{{kpis.totalCuposOfertados}}</div>
+        <div class="kpi-desc">Capacidad total disponible en catálogo</div>
+      </td>
+      <td class="kpi-card green">
+        <div class="kpi-title">Cupos Canjeados</div>
+        <div class="kpi-number">{{kpis.totalCuposCanjeados}}</div>
+        <div class="kpi-desc">Credenciales validadas en comercio</div>
+      </td>
+      <td class="kpi-card amber">
+        <div class="kpi-title">Tasa Global de Canje</div>
+        <div class="kpi-number">{{kpis.porcentajeGlobalCanje}}</div>
+        <div class="kpi-desc">Efectividad comercial consolidada</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- SECCIÓN 2: DETALLE AGRUPADO POR COMERCIO ALIADO -->
+  <div class="section-title">2. Detalle de Ofertas Agrupadas por Comercio Aliado</div>
+
+  {{#if comercios.length}}
+    {{#each comercios}}
+      <div class="grupo-container">
+        <div class="grupo-header">
+          <div class="grupo-titulo">
+            COMERCIO ALIADO: {{razonSocial}} ({{rifComercio}})
+          </div>
+          <div class="grupo-metrica">
+            Efectividad de canje: <span class="pill-metrica">{{porcentajeCanjeComercio}} ({{totalCuposCanjeados}} de {{totalCuposOfertados}} cupos)</span>
+          </div>
+        </div>
+
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 24%;">Experiencia Promocional</th>
+              <th style="width: 11%;" class="text-center">Código</th>
+              <th style="width: 24%;">Hito Turístico Asociado</th>
+              <th style="width: 16%;" class="text-center">Vigencia</th>
+              <th style="width: 9%;" class="text-right">Oferta</th>
+              <th style="width: 8%;" class="text-center">Canjes</th>
+              <th style="width: 8%;" class="text-center">% Uso</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each promociones}}
+              <tr>
+                <td><strong>{{titulo}}</strong></td>
+                <td class="text-center">{{codigoPromocional}}</td>
+                <td>{{hitoAsociado}}</td>
+                <td class="text-center">{{vigencia}}</td>
+                <td class="text-right">{{precioOferta}}</td>
+                <td class="text-center">{{cuposCanjeados}} / {{cupoMaximo}}</td>
+                <td class="text-center">
+                  <span class="badge {{badgeClase}}">{{porcentajeAgotamiento}}</span>
+                </td>
+              </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </div>
+    {{/each}}
+  {{else}}
+    <div class="empty-box">
+      No se encontraron experiencias promocionales registradas para los criterios de Comercio Aliado seleccionados.
+    </div>
+  {{/if}}
+
+  <!-- FIRMAS -->
+  <table class="firmas-table">
+    <tr>
+      <td>
+        <div class="firma-linea">Elaborado Por</div>
+        <div class="firma-cargo">Analista de Alianzas Comerciales</div>
+      </td>
+      <td>
+        <div class="firma-linea">Revisado Por</div>
+        <div class="firma-cargo">Representante de Comercio Aliado</div>
+      </td>
+      <td>
+        <div class="firma-linea">Conformidad</div>
+        <div class="firma-cargo">Dirección de Promoción Turística</div>
+      </td>
+    </tr>
+  </table>
+
+  <!-- PIE DE PÁGINA -->
+  <div class="footer">
+    <div class="footer-left">Documento oficial generado automáticamente por el Sistema Rutas VZLA ({{meta.codigo}}).</div>
+    <div class="footer-right">Uso Comercial y Auditoría de Beneficios</div>
+  </div>
+
+</body>
+</html>

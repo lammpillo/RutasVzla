@@ -1,0 +1,11 @@
+{
+    "name": "reporte-incidencias-activas",
+    "engine": "handlebars",
+    "recipe": "chrome-pdf",
+    "shortid": "incAct01",
+    "chrome": {
+        "printBackground": true
+    },
+    "_id": "incActTpl01",
+    "$entitySet": "templates"
+}
